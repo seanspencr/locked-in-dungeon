@@ -64,7 +64,7 @@ class FriendRepository @Inject constructor(
             apiCall { friendApi.unfollowUser(req) }
         }
 
-    public suspend fun bragStats(req : AppUsageBragRequest): ApiResult<MessageResponse?> =
+    public suspend fun bragToFriend(req : AppUsageBragRequest): ApiResult<MessageResponse?> =
         withContext(ioDispatcher) {
             apiCall { friendApi.bragToFriend(req) }
         }

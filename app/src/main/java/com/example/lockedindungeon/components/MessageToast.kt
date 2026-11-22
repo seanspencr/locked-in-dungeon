@@ -7,10 +7,10 @@ import androidx.compose.ui.platform.LocalContext
 
 /**
  * Shows [message] as a toast once, then asks the view model to clear it so a recomposition does not
- * replay the same error.
+ * replay the same message. Used for both errors and confirmations.
  */
 @Composable
-fun ErrorToast(message : String?, onShown : () -> Unit) {
+fun MessageToast(message : String?, onShown : () -> Unit) {
     val context = LocalContext.current
 
     LaunchedEffect(message) {

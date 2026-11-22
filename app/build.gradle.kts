@@ -107,9 +107,9 @@ openApiGenerate{
     ))
 }
 //ini supaya openapigenerate ndak ngecachhe
-//tasks.named("openApiGenerate") {
-//    outputs.upToDateWhen { false }
-//}
+tasks.named("openApiGenerate") {
+    outputs.upToDateWhen { false }
+}
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))

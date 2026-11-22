@@ -3,9 +3,14 @@ package com.example.lockedindungeon.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.lockedindungeon.data.local.entities.TargetType
+import com.example.lockedindungeon.data.local.repositories.AppBlockingRepository
+import com.example.lockedindungeon.data.local.repositories.AppDatastoreRepository
+import com.example.lockedindungeon.data.local.repositories.AppUsageRepository
 import com.example.lockedindungeon.data.model.ApiResult
 import com.example.lockedindungeon.data.model.SearchedUser
 import com.example.lockedindungeon.data.remote.FriendRepository
+import com.example.lockedindungeon.dto.AppUsageBragRequest
 import com.example.lockedindungeon.dto.FollowUserRequest
 import com.example.lockedindungeon.dto.FriendListResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,12 +44,19 @@ data class FriendScreenState(
     val friendList : List<SearchedUser> = listOf(),
 
     /** Last network failure, shown once by the screen and then cleared. */
-    val errorMessage : String? = null
+    val errorMessage : String? = null,
+    /** Last success (e.g. brag sent), shown once by the screen and then cleared. */
+    val successMessage : String? = null,
+    /** Friend the brag dialog is open for, null when the dialog is closed. */
+    val bragTarget : SearchedUser? = null
 )
 
 @HiltViewModel
 class FriendViewModel @Inject constructor(
-    private val friendRepository: FriendRepository
+    private val friendRepository: FriendRepository,
+    private val blockingRepository: AppBlockingRepository,
+    private val usageRepository: AppUsageRepository,
+    private val datastoreRepository: AppDatastoreRepository
 ): ViewModel() {
 
     companion object {
@@ -52,6 +64,9 @@ class FriendViewModel @Inject constructor(
 
         /** The endpoints are paginated, one page is enough for the list screens. */
         private const val PAGE_SIZE = 100
+
+        /** Pre-filled text of the brag dialog. */
+        const val DEFAULT_BRAG_MESSAGE = "Look at my stats!"
     }
 
     private val _state : MutableStateFlow<FriendScreenState> = MutableStateFlow(FriendScreenState())
@@ -168,6 +183,72 @@ class FriendViewModel @Inject constructor(
                 _state.value = _state.value.copy(searchResultUsers = emptyList(), isSearching = false)
             }
         }
+    }
+
+    /** Opens the brag dialog for [target], the send only happens from the dialog. */
+    fun openBragDialog(target : SearchedUser) {
+        _state.value = _state.value.copy(bragTarget = target)
+    }
+
+    fun dismissBragDialog() {
+        _state.value = _state.value.copy(bragTarget = null)
+    }
+
+    fun clearSuccess() {
+        _state.value = _state.value.copy(successMessage = null)
+    }
+
+    /**
+     * Sends this device's blocked usage summary to the target picked in [openBragDialog], with the
+     * message the user typed. Failures keep the dialog open, successes close it and toast.
+     */
+    fun sendBrag(message : String) {
+        val target = _state.value.bragTarget ?: return
+        val targetId = target.id ?: return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = friendRepository.bragToFriend(buildBragRequest(targetId, message))
+
+            (result as? ApiResult.Error)?.let { error ->
+                Log.d(TAG, "brag to $targetId failed: ${error.message}")
+                _state.value = _state.value.copy(errorMessage = error.message)
+                return@launch
+            }
+
+            Log.d(TAG, "brag to $targetId sent")
+            _state.value = _state.value.copy(
+                bragTarget = null,
+                successMessage = "Brag sent to ${target.username}"
+            )
+        }
+    }
+
+    /**
+     * Mirrors the backend AppUsageBragContent: {"app": {pkg: millis}, "url": {host: millis}} for the
+     * blocked targets only, plus the totals the brag screen shows.
+     */
+    private suspend fun buildBragRequest(targetUserId : Long, message : String) : AppUsageBragRequest {
+        val usage = usageRepository.getUsageStats().orEmpty()
+        val blocked = blockingRepository.blockingDetails.value
+
+        val appDurations = mutableMapOf<String, Long>()
+        val urlDurations = mutableMapOf<String, Long>()
+
+        blocked.forEach { detail ->
+            val minutes = usage.firstOrNull { it.packageInfo.packageName == detail.packageNameOrUrl }?.usageMinute ?: 0
+            when (detail.targetType) {
+                TargetType.APP -> appDurations[detail.packageNameOrUrl] = minutes.toLong() * 60_000
+                TargetType.URL -> urlDurations[detail.packageNameOrUrl] = minutes.toLong() * 60_000
+            }
+        }
+
+        return AppUsageBragRequest(
+            targetUserid = targetUserId,
+            blockedAppsDurationMillis = mapOf("app" to appDurations, "url" to urlDurations),
+            dailyUsageDurationMinutes = usage.sumOf { it.usageMinute },
+            currentStreak = datastoreRepository.currentDayStreak.value,
+            message = message.ifBlank { null }
+        )
     }
 
     fun follow(user : SearchedUser) {

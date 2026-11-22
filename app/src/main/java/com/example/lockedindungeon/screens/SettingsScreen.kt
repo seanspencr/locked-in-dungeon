@@ -43,7 +43,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.lockedindungeon.components.ErrorToast
+import com.example.lockedindungeon.components.MessageToast
 import com.example.lockedindungeon.components.TitleBar
 import com.example.lockedindungeon.components.WriteTagPasswordDialog
 import com.example.lockedindungeon.utils.auth.IdentityManager
@@ -61,7 +61,7 @@ fun SettingsScreen(
     val isLoggedIn by IdentityManager.isLoggedIn.collectAsStateWithLifecycle()
     var isWriteTagDialogOpen by rememberSaveable { mutableStateOf(false) }
 
-    ErrorToast(message = state.errorMessage, onShown = viewmodel::clearError)
+    MessageToast(message = state.errorMessage, onShown = viewmodel::clearError)
 
     Column(Modifier.fillMaxSize()) {
         TitleBar(text = "Settings")

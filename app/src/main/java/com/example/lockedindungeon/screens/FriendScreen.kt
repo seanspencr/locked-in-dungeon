@@ -11,21 +11,25 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -37,15 +41,19 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.lockedindungeon.components.ErrorToast
+import com.example.lockedindungeon.components.MessageToast
 import com.example.lockedindungeon.components.TitleBar
 import com.example.lockedindungeon.data.model.SearchedUser
 import com.example.lockedindungeon.viewmodels.FriendScreenTabState
@@ -62,7 +70,8 @@ fun FriendScreen(
         viewModel.refresh()
     }
 
-    ErrorToast(message = state.errorMessage, onShown = viewModel::clearError)
+    MessageToast(message = state.errorMessage, onShown = viewModel::clearError)
+    MessageToast(message = state.successMessage, onShown = viewModel::clearSuccess)
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -132,7 +141,12 @@ fun FriendScreen(
                             UserCard(
                                 user = user,
                                 onFollow = { viewModel.follow(user) },
-                                onUnfollow = { viewModel.unfollow(user) }
+                                onUnfollow = { viewModel.unfollow(user) },
+                                onBrag = if (state.tabState == FriendScreenTabState.FRIEND) {
+                                    { viewModel.openBragDialog(user) }
+                                } else {
+                                    null
+                                }
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }
@@ -154,6 +168,14 @@ fun FriendScreen(
         }
     }
 
+    state.bragTarget?.let { target ->
+        BragDialog(
+            targetName = target.username,
+            onDismiss = viewModel::dismissBragDialog,
+            onSend = viewModel::sendBrag
+        )
+    }
+
     if (state.isSearchDialogOpen) {
         SearchUserDialog(
             query = state.querySearch,
@@ -164,6 +186,68 @@ fun FriendScreen(
             onUnfollow = { viewModel.unfollow(it) },
             onDismissRequest = { viewModel.dismissSearchDialog() }
         )
+    }
+}
+
+@Composable
+fun BragDialog(
+    targetName : String,
+    onDismiss : () -> Unit,
+    onSend : (String) -> Unit
+) {
+    var message by remember(targetName) { mutableStateOf(FriendViewModel.DEFAULT_BRAG_MESSAGE) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(0.9f),
+            shape = RoundedCornerShape(24.dp)
+        ) {
+            Column(Modifier.padding(24.dp)) {
+                Text(
+                    text = "Brag to $targetName",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    value = message,
+                    onValueChange = { message = it },
+                    label = { Text("Message") },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(
+                        onClick = onDismiss,
+                        colors = ButtonColors(
+                            MaterialTheme.colorScheme.tertiaryContainer,
+                            MaterialTheme.colorScheme.onTertiaryContainer,
+                            MaterialTheme.colorScheme.tertiaryContainer,
+                            MaterialTheme.colorScheme.onTertiaryContainer,
+                        ),
+                    ) {
+                        Text("Cancel")
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Button(onClick = { onSend(message) }) {
+                        Text("Send")
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -263,7 +347,8 @@ fun SearchUserDialog(
 fun UserCard(
     user: SearchedUser,
     onFollow: () -> Unit,
-    onUnfollow: () -> Unit
+    onUnfollow: () -> Unit,
+    onBrag: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -292,13 +377,28 @@ fun UserCard(
             )
         }
 
-        if (user.isFollowed) {
-            OutlinedButton(onClick = onUnfollow) {
-                Text("Unfollow")
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (onBrag != null) {
+                IconButton(onClick = onBrag) {
+                    Icon(
+                        imageVector = Icons.Default.Notifications,
+                        contentDescription = "Brag usage to ${user.username}",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
-        } else {
-            Button(onClick = onFollow) {
-                Text("Follow")
+
+            if (user.isFollowed) {
+                OutlinedButton(onClick = onUnfollow) {
+                    Text("Unfollow")
+                }
+            } else {
+                Button(onClick = onFollow) {
+                    Text("Follow")
+                }
             }
         }
     }

@@ -107,11 +107,16 @@ class FirebaseMessagingServiceImpl : FirebaseMessagingService() {
 
         Log.d(TAG, "Notification data : ${remoteMessage.data.toString()}")
 
+        val type = parseNotificationType(data["type"])
+        // a brag usually arrives as data only, so the card gets a readable summary until the
+        // payload itself is rendered underneath it
+        val resolvedBody = body ?: if (type == NotificationType.BRAG) bragSummary(data) else null
+
         val entity = NotificationEntity(
             id = 0,
-            type = parseNotificationType(data["type"]),
+            type = type,
             title = title.orEmpty(),
-            body = body.orEmpty(),
+            body = resolvedBody.orEmpty(),
             isRead = false,
             timestamp = System.currentTimeMillis(),
             payloadJson = runCatching { Json.encodeToString(data) }.getOrNull()
@@ -128,6 +133,19 @@ class FirebaseMessagingServiceImpl : FirebaseMessagingService() {
     private fun parseNotificationType(raw : String?) : NotificationType =
         NotificationType.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
             ?: NotificationType.BRAG
+
+    /** Turns the numeric brag payload into one line; the full payload is shown on the card. */
+    private fun bragSummary(data : Map<String, String>) : String? {
+        val minutes = data["dailyUsageDurationMinutes"]
+        val streak = data["currentStreak"]
+
+        return when {
+            !data["message"].isNullOrBlank() -> data["message"]
+            minutes != null && streak != null -> "$minutes minutes used today, $streak day streak"
+            minutes != null -> "$minutes minutes used today"
+            else -> null
+        }
+    }
 
     private fun isLongRunningJob() = true
 
