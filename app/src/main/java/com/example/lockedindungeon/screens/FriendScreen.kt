@@ -45,6 +45,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.lockedindungeon.components.ErrorToast
 import com.example.lockedindungeon.components.TitleBar
 import com.example.lockedindungeon.data.model.SearchedUser
 import com.example.lockedindungeon.viewmodels.FriendScreenTabState
@@ -60,6 +61,8 @@ fun FriendScreen(
     LaunchedEffect(Unit) {
         viewModel.refresh()
     }
+
+    ErrorToast(message = state.errorMessage, onShown = viewModel::clearError)
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(

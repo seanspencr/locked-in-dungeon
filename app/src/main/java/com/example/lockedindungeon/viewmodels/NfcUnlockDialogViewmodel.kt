@@ -5,6 +5,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -110,7 +111,7 @@ class NfcUnlockDialogViewmodel @Inject constructor(
 
         Log.d(tag, "Scheduling snooze : $durationMinute")
         val request : OneTimeWorkRequest = OneTimeWorkRequestBuilder<SnoozeWorker>()
-            .setInitialDelay(Duration.ofSeconds(durationMinute.toLong()))
+            .setInitialDelay(Duration.ofMinutes(durationMinute.toLong()))
             .build()
 
         // REPLACE: snoozing again must not leave the older timer armed, it would re-enable

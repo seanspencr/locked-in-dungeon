@@ -18,7 +18,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class SettingsScreenState(
-    val appSettings : AppSettings = AppSettings()
+    val appSettings : AppSettings = AppSettings(),
+    /** Last network failure, shown once by the screen and then cleared. */
+    val errorMessage : String? = null
 )
 
 @HiltViewModel
@@ -58,6 +60,10 @@ class SettingsViewmodel @Inject constructor(
         pushToRemote()
     }
 
+    fun clearError() {
+        _state.value = _state.value.copy(errorMessage = null)
+    }
+
     /** Clears the session, which also hides the friend tab and the sign in entry points. */
     fun signOut() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -85,7 +91,10 @@ class SettingsViewmodel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             when (val result = userRepository.updateSettings(request)) {
                 is ApiResult.Success<UserSettings?> -> Log.d(TAG, "settings pushed to backend")
-                is ApiResult.Error -> Log.d(TAG, "updateSettings failed: ${result.message}")
+                is ApiResult.Error -> {
+                    Log.d(TAG, "updateSettings failed: ${result.message}")
+                    _state.value = _state.value.copy(errorMessage = result.message)
+                }
             }
         }
     }
@@ -108,7 +117,10 @@ class SettingsViewmodel @Inject constructor(
                     _state.value = _state.value.copy(appSettings = merged)
                     dataStoreRepository.setSettings(merged)
                 }
-                is ApiResult.Error -> Log.d(TAG, "getUserSettings failed: ${result.message}")
+                is ApiResult.Error -> {
+                    Log.d(TAG, "getUserSettings failed: ${result.message}")
+                    _state.value = _state.value.copy(errorMessage = result.message)
+                }
             }
         }
     }

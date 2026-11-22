@@ -78,6 +78,9 @@ class ScreenDetectionAccesibilityService : AccessibilityService() {
 
     override fun onInterrupt() {
         Log.d(tag, "Service interrupted")
+        serviceScope.launch {
+            stateRepository.setActive(false)
+        }
     }
 
     override fun onDestroy() {

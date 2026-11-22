@@ -1,6 +1,7 @@
 package com.example.lockedindungeon.viewmodels
 
 import android.content.Intent
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lockedindungeon.data.local.repositories.AppDatastoreRepository
@@ -19,7 +20,9 @@ data class HomeState (
     public val isBlockActive : Boolean = false,
     public val currentDayStreak : Int = 0,
     public val isNfcDialogOpen : Boolean = false,
-    public val isNotificationDialogDismissed : Boolean = false
+    public val isNotificationDialogDismissed : Boolean = false,
+    /** Last network failure, shown once by the screen and then cleared. */
+    public val errorMessage : String? = null
 
     // NfcDialog: read the card and toggle blocking
 
@@ -36,22 +39,10 @@ class HomeViewModel @Inject constructor(
 
 
     init {
-        viewModelScope.launch {
-//            collect = observable.onChange = ()->{}
-            stateRepository.isActive.collect {
-                    it -> _state.value = _state.value.copy(
-                        isBlockActive = it
-                    )
-            }
-        }
-
-        viewModelScope.launch {
-            stateRepository.currentDayStreak.collect {
-                it -> _state.value = _state.value.copy(
-                    currentDayStreak = it
-                )
-            }
-        }
+        _state.value = _state.value.copy(
+            currentDayStreak = stateRepository.currentDayStreak.value,
+            isBlockActive = stateRepository.isActive.value
+        )
 
         hydrateUser()
     }
@@ -100,12 +91,19 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val userInfo = authRepository.tryGetUserInfo();
             when(userInfo) {
-                is ApiResult.Error -> setMessage("Failed to fetch user info")
+                is ApiResult.Error -> {
+                    Log.d("HomeViewModel", "hydrateUser failed: ${userInfo.message}")
+                    _state.value = _state.value.copy(errorMessage = userInfo.message)
+                }
                 is ApiResult.Success<MeResponse> -> {
                     setMessage("Hello ${userInfo.component2().username}")
                 }
             }
         }
+    }
+
+    public fun clearError() {
+        _state.value = _state.value.copy(errorMessage = null)
     }
 
     public fun setMessage(message : String) {

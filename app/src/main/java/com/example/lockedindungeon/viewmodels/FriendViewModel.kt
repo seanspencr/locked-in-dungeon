@@ -36,7 +36,10 @@ data class FriendScreenState(
     val followerList : List<SearchedUser> = listOf(),
     /** Users the client currently treats as followed, updated optimistically on follow/unfollow. */
     val followingUserList : List<SearchedUser> = listOf(),
-    val friendList : List<SearchedUser> = listOf()
+    val friendList : List<SearchedUser> = listOf(),
+
+    /** Last network failure, shown once by the screen and then cleared. */
+    val errorMessage : String? = null
 )
 
 @HiltViewModel
@@ -142,7 +145,11 @@ class FriendViewModel @Inject constructor(
                 when(result) {
                     is ApiResult.Error -> {
                         Log.d(TAG, "getFriendSuggestions error: ${result.message}")
-                        _state.value = _state.value.copy(searchResultUsers = emptyList(), isSearching = false)
+                        _state.value = _state.value.copy(
+                            searchResultUsers = emptyList(),
+                            isSearching = false,
+                            errorMessage = result.message
+                        )
                     }
                     is ApiResult.Success<FriendListResponse?> -> {
                         val followedIds = _state.value.followingUserList.mapNotNull { it.id }.toSet()
@@ -212,6 +219,7 @@ class FriendViewModel @Inject constructor(
             (result as? ApiResult.Error)?.let { error ->
                 Log.d(TAG, "follow=$isFollowed for $userId failed, reverting: ${error.message}")
                 applyFollow(user, isFollowed = !isFollowed)
+                _state.value = _state.value.copy(errorMessage = error.message)
             }
         }
     }
@@ -228,9 +236,17 @@ class FriendViewModel @Inject constructor(
             }
             is ApiResult.Error -> {
                 Log.d(TAG, "fetching users failed: $message")
+                _state.value = _state.value.copy(errorMessage = message)
                 emptyList()
             }
         }
+
+
+    public fun clearError(){
+        _state.value = _state.value.copy(
+            errorMessage = null
+        )
+    }
 
     private fun List<SearchedUser>.withFollowState(followedIds : Set<Long>) : List<SearchedUser> =
         map { user -> user.copy(isFollowed = user.id != null && user.id in followedIds) }

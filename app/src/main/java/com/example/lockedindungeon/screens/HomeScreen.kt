@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
  import androidx.lifecycle.compose.collectAsStateWithLifecycle
  import com.dotlottie.dlplayer.OpenUrlPolicy
  import com.lottiefiles.dotlottie.core.compose.runtime.DotLottieController
+ import com.example.lockedindungeon.components.ErrorToast
  import com.example.lockedindungeon.components.NfcUnlockDialog
 import com.example.lockedindungeon.components.NotificationRequestDialog
 import com.example.lockedindungeon.components.WriteTagPasswordDialog
@@ -57,6 +58,8 @@ fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isLoggedIn by IdentityManager.isLoggedIn.collectAsStateWithLifecycle()
     var isWriteTagDialogOpen by rememberSaveable { mutableStateOf(false) }
+
+    ErrorToast(message = state.errorMessage, onShown = viewModel::clearError)
     LaunchedEffect(isAnimationLoaded) {
         if (isAnimationLoaded) {
              val loaded = controller.stateMachineLoad("StateMachine1")
