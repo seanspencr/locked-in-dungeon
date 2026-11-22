@@ -80,7 +80,7 @@ class AppBlocker @Inject constructor(
     }
 
     /** For the window event detector, where only the url is known. */
-    fun onUrlOpened(url : String) {
+    suspend fun onUrlOpened(url : String) {
         if (!isBlockingActive.value) return
         if (!isUrlBlocked(url)) {
             Log.d(tag, "$url is not blocked")
@@ -92,7 +92,7 @@ class AppBlocker @Inject constructor(
     }
 
     /** For the window event detector, where only the package is known. */
-    fun onPackageOpened(packageName : String) {
+    suspend fun onPackageOpened(packageName : String) {
         if (!isBlockingActive.value) return
         if (!isBlocked(findPackageDetail(packageName))) return
 
@@ -110,7 +110,7 @@ class AppBlocker @Inject constructor(
     }
 
     /** Turns a blocking rule into a yes/no for right now. */
-    fun isBlocked(detail : AppBlockingDetail?) : Boolean {
+    suspend fun isBlocked(detail : AppBlockingDetail?) : Boolean {
         if (detail == null) return false
         return when (detail.blockingType) {
             BlockingType.TIMER -> isTimerExceeded(detail)
@@ -119,7 +119,7 @@ class AppBlocker @Inject constructor(
         }
     }
 
-    fun isTimerExceeded(detail : AppBlockingDetail) : Boolean {
+    suspend fun isTimerExceeded(detail : AppBlockingDetail) : Boolean {
         val usage = usageRepository.getUsageDurationMinutes(detail.packageNameOrUrl)
         val shouldBlock = usage >= (detail.timerDurationMinute ?: 0)
 
@@ -145,7 +145,7 @@ class AppBlocker @Inject constructor(
     private fun findPackageDetail(packageName : String) : AppBlockingDetail? =
         blockingDetails.value.firstOrNull { it.packageNameOrUrl == packageName }
 
-    private fun isUrlBlocked(url : String?) : Boolean {
+    private suspend fun isUrlBlocked(url : String?) : Boolean {
         if (url.isNullOrBlank()) return false
 
         val detail = blockingDetails.value.firstOrNull {
@@ -165,7 +165,7 @@ class AppBlocker @Inject constructor(
         appContext.startActivity(intent)
     }
 
-    fun onPackagesOpened(packages : List<String>) {
+    suspend fun onPackagesOpened(packages : List<String>) {
         for (name in packages){
             this.onPackageOpened(name)
         }

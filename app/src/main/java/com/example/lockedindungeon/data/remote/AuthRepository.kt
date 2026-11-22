@@ -5,6 +5,7 @@ import com.example.lockedindungeon.api.AuthControllerApi
 import com.example.lockedindungeon.api.UserControllerApi
 import com.example.lockedindungeon.data.local.repositories.AppDatastoreRepository
 import com.example.lockedindungeon.data.model.ApiResult
+import com.example.lockedindungeon.dto.FirebaseEntity
 import com.example.lockedindungeon.dto.LoginRequest
 import com.example.lockedindungeon.dto.LoginResponse
 import com.example.lockedindungeon.dto.MeResponse
@@ -13,6 +14,7 @@ import com.example.lockedindungeon.dto.SignupRequest
 import com.example.lockedindungeon.dto.SignupResponse
 import com.example.lockedindungeon.utils.auth.IdentityManager
 import com.example.lockedindungeon.utils.notification.registerFirebaseMessaging
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -20,13 +22,14 @@ import kotlinx.coroutines.withContext
 import org.openapitools.client.infrastructure.ApiClient
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.fold
 
 
 @Singleton
 class AuthRepository @Inject constructor(
     val datastore: AppDatastoreRepository,
-    val apiClient: ApiClient
+    val apiClient: ApiClient,
+    private val applicationScope : CoroutineScope,
+    private val ioDispatcher : CoroutineDispatcher = Dispatchers.IO
 ) {
 
     companion object {
@@ -40,95 +43,57 @@ class AuthRepository @Inject constructor(
 
 
 
-    fun registerFirebaseToServer(fid : String, deviceName : String){
-        CoroutineScope(Dispatchers.IO).launch{
-            runCatching {
-                userApi.registerFirebaseEntity(RegisterFirebaseRequest(fid, deviceName)).execute()
-            }.fold(
-                onSuccess = {res -> Log.d(AuthRepository.Companion.TAG, res.body().toString())},
-                onFailure = {err -> err.message?.let { Log.e(AuthRepository.Companion.TAG, it) } },
-            )
+    suspend fun registerFirebaseToServer(fid : String, deviceName : String) : ApiResult<FirebaseEntity> =
+        withContext(ioDispatcher) {
+            ApiResult.mapFromResponse(userApi.registerFirebaseEntity(RegisterFirebaseRequest(fid, deviceName)))
         }
-    }
 
     suspend fun login(username : String, password : String) : ApiResult<LoginResponse> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                authApi.login(LoginRequest(username = username, password = password)).execute()
-            }.fold(
-                onSuccess = { response ->
-                    val body = response.body()
-                    if (response.isSuccessful && body != null) {
-                        IdentityManager.accessToken = body.accessToken
-                        saveRefreshToken(body.refreshToken)
-                        tryGetUserInfo()
+        withContext(ioDispatcher) {
+            val response = authApi.login(LoginRequest(username = username, password = password))
 
+            when (val result = ApiResult.mapFromResponse(response)) {
+                is ApiResult.Success -> {
+                    IdentityManager.accessToken = result.data.accessToken
+                    saveRefreshToken(result.data.refreshToken)
+                    tryGetUserInfo()
 
-                        registerFirebaseMessaging { fid, deviceName ->
-                            registerFirebaseToServer(fid, deviceName)
+                    registerFirebaseMessaging { fid, deviceName ->
+                        applicationScope.launch {
+                            when (val registered = registerFirebaseToServer(fid, deviceName)) {
+                                is ApiResult.Success -> Log.d(TAG, "firebase registered: ${registered.data}")
+                                is ApiResult.Error -> Log.e(TAG, "firebase registration failed: ${registered.message}")
+                            }
                         }
-
-                        ApiResult.Success(response.code(), body)
-
-
-
-                    } else {
-                        ApiResult.Error("Login error (cant reach server)")
                     }
-                },
-                onFailure = {
-                    error ->
-                        error.message?.let { Log.e(TAG, it) }
-                        ApiResult.Error("Login error (cant reach server)")
 
+                    result
                 }
-            )
+                is ApiResult.Error -> result
+            }
         }
 
 
     suspend fun signup(username : String, password : String) : ApiResult<SignupResponse> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                authApi.createUser(SignupRequest(username = username, password = password)).execute()
-            }.fold(
-                onSuccess = { response ->
-                    val body = response.body()
-                    if (response.isSuccessful && body != null) {
-                        ApiResult.Success(
-                            response.code(),
-                            body
-                        )
-                    } else {
-                        ApiResult.Error("Signup Error (cant reach server)")
-                    }
-                },
-                onFailure = { error -> ApiResult.Error("Signup Error (cant reach server") }
-            )
+        withContext(ioDispatcher) {
+            val response = authApi.createUser(SignupRequest(username = username, password = password))
+            return@withContext ApiResult.mapFromResponse(response)
         }
 
 
 
     suspend fun tryGetUserInfo() : ApiResult<MeResponse> =
-        withContext(Dispatchers.IO){
-            runCatching {
-                authApi.me().execute()
-            }.fold(
-                onSuccess = { res ->
-                    val body = res.body()
-                    Log.d(TAG, body.toString())
-                    if(body != null && res.isSuccessful){
-                        IdentityManager.username = body.username
-                        ApiResult.Success(res.code(), body)
-                    }else if(res.code() == 401){
-                        ApiResult.Error("Access token invalid")
-                    }else{
-                        ApiResult.Error("Me Error")
-                    }
-                },
-                onFailure = {
-                    ApiResult.Error("Me Error (cant reach server)")
+        withContext(ioDispatcher){
+            val response = authApi.me()
+
+            when (val result = ApiResult.mapFromResponse(response)) {
+                is ApiResult.Success -> {
+                    IdentityManager.username = result.data.username
+                    Log.d(TAG, "me: ${result.data}")
+                    result
                 }
-            )
+                is ApiResult.Error -> result
+            }
         }
 
     suspend fun saveRefreshToken(refreshToken: String?){

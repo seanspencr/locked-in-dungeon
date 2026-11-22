@@ -111,7 +111,7 @@ class ForegroundPackageDetectionService : Service() {
             while (ev.hasNextEvent()){
                 var event : UsageEvents.Event = UsageEvents.Event();
                 ev.getNextEvent(event);
-                Log.d(TAG, "Queried event : ${event.packageName}, event type ${event.eventType.toUsageEventName()}")
+//                Log.d(TAG, "Queried event : ${event.packageName}, event type ${event.eventType.toUsageEventName()}")
 
                 if(event.eventType ==  UsageEvents.Event.ACTIVITY_STOPPED){
                     packageStackStatus.remove(event.packageName)

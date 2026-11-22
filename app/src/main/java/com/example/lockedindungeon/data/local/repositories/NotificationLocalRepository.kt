@@ -2,10 +2,13 @@ package com.example.lockedindungeon.data.local.repositories
 
 import com.example.lockedindungeon.data.local.AppDatabase
 import com.example.lockedindungeon.data.local.entities.Notification
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -17,7 +20,8 @@ import javax.inject.Singleton
 @Singleton
 class NotificationLocalRepository @Inject constructor(
     private val db : AppDatabase,
-    private val applicationScope : CoroutineScope
+    private val applicationScope : CoroutineScope,
+    private val ioDispatcher : CoroutineDispatcher = Dispatchers.IO
 ) {
 
     private val notificationDao = db.notificationDao()
@@ -30,9 +34,12 @@ class NotificationLocalRepository @Inject constructor(
         .selectUnreadCount()
         .stateIn(scope = applicationScope, started = SharingStarted.Eagerly, initialValue = 0)
 
-    suspend fun save(notification : Notification) : Long = notificationDao.insert(notification)
+    suspend fun save(notification : Notification) : Long =
+        withContext(ioDispatcher) { notificationDao.insert(notification) }
 
-    suspend fun markAllAsRead() = notificationDao.markAllAsRead()
+    suspend fun markAllAsRead() =
+        withContext(ioDispatcher) { notificationDao.markAllAsRead() }
 
-    suspend fun clear() = notificationDao.deleteAll()
+    suspend fun clear() =
+        withContext(ioDispatcher) { notificationDao.deleteAll() }
 }

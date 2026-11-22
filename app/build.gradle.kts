@@ -96,6 +96,7 @@ openApiGenerate{
         "dateLibrary" to "java8",
         "library" to "jvm-retrofit2", // Uses Retrofit 2 + Moshi/Gson under the hood
         "serializationLibrary" to "kotlinx_serialization", // or "moshi", "gson"
+        "useCoroutines" to "true", // or "moshi", "gson"
     ))
 
     globalProperties.set(mapOf(
@@ -106,9 +107,9 @@ openApiGenerate{
     ))
 }
 //ini supaya openapigenerate ndak ngecachhe
-tasks.named("openApiGenerate") {
-    outputs.upToDateWhen { false }
-}
+//tasks.named("openApiGenerate") {
+//    outputs.upToDateWhen { false }
+//}
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))

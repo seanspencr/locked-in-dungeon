@@ -104,7 +104,6 @@ class AuthResponseInterceptor(
         }
     }
 
-
     fun refreshToken() : ApiResult<LoginResponse> =
         synchronized(this){
             runBlocking {
@@ -119,7 +118,7 @@ class AuthResponseInterceptor(
 
                 runCatching {
                     Log.d(TAG, "calling POST /auth/refresh")
-                    authApi.refresh(RefreshRequest(token)).execute()
+                    authApi.refresh(RefreshRequest(token))
                 }.fold(
                     onSuccess = { res ->
                         val body = res.body()
@@ -154,6 +153,7 @@ class AuthResponseInterceptor(
         }
     }
 }
+
 
 val logging = HttpLoggingInterceptor().apply {
     level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
@@ -190,6 +190,8 @@ public fun syncLoginState(datastore : AppDatastoreRepository) {
         IdentityManager.isLoggedIn.value = loggedIn
     }
 }
+
+
 
 
 @Singleton

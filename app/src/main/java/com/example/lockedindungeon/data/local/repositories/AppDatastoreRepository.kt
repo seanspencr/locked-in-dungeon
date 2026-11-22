@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.LocalDateTime
@@ -38,7 +41,8 @@ data class AppSettings(
 @Singleton
 class AppDatastoreRepository @Inject constructor(
     @ApplicationContext val appContext : Context,
-    private val applicationScope : CoroutineScope
+    private val applicationScope : CoroutineScope,
+    private val ioDispatcher : CoroutineDispatcher = Dispatchers.IO
 ) {
 
     companion object {
@@ -94,26 +98,32 @@ class AppDatastoreRepository @Inject constructor(
         .stateIn(scope = applicationScope, started = SharingStarted.Eagerly, initialValue = null)
 
     suspend fun setActive(active: Boolean) {
-        appContext.dataStore.edit { prefs ->
-            if(active){
-                prefs[IS_ACTIVE_KEY] = true
-                prefs[START_TIME_KEY] = LocalDateTime.now(ZoneOffset.UTC).toEpochSecond(ZoneOffset.UTC)
-            }else{
-                prefs.remove(IS_ACTIVE_KEY)
-                prefs.remove(START_TIME_KEY)
+        withContext(ioDispatcher) {
+            appContext.dataStore.edit { prefs ->
+                if(active){
+                    prefs[IS_ACTIVE_KEY] = true
+                    prefs[START_TIME_KEY] = LocalDateTime.now(ZoneOffset.UTC).toEpochSecond(ZoneOffset.UTC)
+                }else{
+                    prefs.remove(IS_ACTIVE_KEY)
+                    prefs.remove(START_TIME_KEY)
+                }
             }
         }
     }
 
     suspend fun setSettings(settings : AppSettings){
-        appContext.dataStore.edit { prefs -> prefs[APP_SETTINGS_KEY] = Json.encodeToString(settings) }
+        withContext(ioDispatcher) {
+            appContext.dataStore.edit { prefs -> prefs[APP_SETTINGS_KEY] = Json.encodeToString(settings) }
+        }
     }
 
     suspend fun setRefreshToken(token: String?){
         // token!! would throw whenever the server answers without a refresh token
-        appContext.dataStore.edit { prefs ->
-            if (token.isNullOrEmpty()) prefs.remove(REFRESH_TOKEN_KEY)
-            else prefs[REFRESH_TOKEN_KEY] = token
+        withContext(ioDispatcher) {
+            appContext.dataStore.edit { prefs ->
+                if (token.isNullOrEmpty()) prefs.remove(REFRESH_TOKEN_KEY)
+                else prefs[REFRESH_TOKEN_KEY] = token
+            }
         }
     }
 }
