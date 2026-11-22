@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.lockedindungeon.BuildConfig
 import com.example.lockedindungeon.api.AuthControllerApi
 import com.example.lockedindungeon.data.local.repositories.AppDatastoreRepository
+import com.example.lockedindungeon.data.model.ApiErrorKind
 import com.example.lockedindungeon.data.model.ApiResult
 import com.example.lockedindungeon.dto.LoginResponse
 import com.example.lockedindungeon.dto.RefreshRequest
@@ -113,7 +114,7 @@ class AuthResponseInterceptor(
                     Log.w(TAG, "no refresh token stored, cannot refresh")
                     // no refresh token means there is no session left, whatever the access token says
                     IdentityManager.isLoggedIn.value = false
-                    return@runBlocking ApiResult.Error("No refresh token")
+                    return@runBlocking ApiResult.Error(ApiErrorKind.UNKNOWN, "No refresh token stored")
                 }
 
                 runCatching {
@@ -130,15 +131,15 @@ class AuthResponseInterceptor(
                             Log.w(TAG, "refresh token rejected, clearing the session")
                             IdentityManager.accessToken = null
                             saveRefreshToken(null)
-                            ApiResult.Error("Refresh token invalid")
+                            ApiResult.Error(ApiErrorKind.HTTP, "Refresh token invalid")
                         }else{
-                            ApiResult.Error("Refresh Token Error")
+                            ApiResult.Error(ApiErrorKind.UNKNOWN, "Refresh Token Error")
                         }
                     },
                     onFailure = {
                         error ->
                         Log.w(TAG, "refresh call failed: ${error.message}")
-                        ApiResult.Error("Refresh Token Error (cant reach server)")
+                        ApiResult.Error(ApiErrorKind.NO_CONNECTION, "Refresh Token Error (cant reach server)")
                     }
                 )
             }

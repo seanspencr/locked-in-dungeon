@@ -7,6 +7,7 @@ import com.example.lockedindungeon.dto.FollowDto
 import com.example.lockedindungeon.dto.FollowUserRequest
 import com.example.lockedindungeon.dto.FriendListResponse
 import com.example.lockedindungeon.dto.MessageResponse
+import com.example.lockedindungeon.utils.network.apiCall
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,26 +25,26 @@ class FriendRepository @Inject constructor(
 
     public suspend fun getFriends(page : Int?, size : Int?): ApiResult<FriendListResponse> =
         withContext(ioDispatcher) {
-            ApiResult.mapFromResponse(friendApi.getFriendList(page, size))
+            apiCall { friendApi.getFriendList(page, size) }
         }
 
 
     public suspend fun getFollowers(page : Int?, size : Int?): ApiResult<FriendListResponse> =
         withContext(ioDispatcher) {
-            ApiResult.mapFromResponse(friendApi.getFollowersOnly(page, size))
+            apiCall { friendApi.getFollowersOnly(page, size) }
         }
 
 
     public suspend fun getFollowing(page : Int?, size : Int?): ApiResult<FriendListResponse> =
         withContext(ioDispatcher) {
-            ApiResult.mapFromResponse(friendApi.getFollowingOnly(page, size))
+            apiCall { friendApi.getFollowingOnly(page, size) }
         }
 
 
 
     public suspend fun getFriendSuggestions(query : String): ApiResult<FriendListResponse?> =
         withContext(ioDispatcher) {
-            ApiResult.mapFromResponse(friendApi.searchNewFriend(query = query))
+            apiCall { friendApi.searchNewFriend(query = query) }
         }
 
     public fun getIncomingFriendRequest(){
@@ -54,17 +55,17 @@ class FriendRepository @Inject constructor(
 
     public suspend fun followUser(req : FollowUserRequest): ApiResult<FollowDto> =
         withContext(ioDispatcher) {
-            ApiResult.mapFromResponse(friendApi.followUser(req))
+            apiCall { friendApi.followUser(req) }
         }
 
     public suspend fun unfollowUser(req  : FollowUserRequest): ApiResult<MessageResponse?> =
         withContext(ioDispatcher) {
             // unfollow may answer with an empty body, that is still a success
-            ApiResult.mapFromResponse(friendApi.unfollowUser(req))
+            apiCall { friendApi.unfollowUser(req) }
         }
 
     public suspend fun bragStats(req : AppUsageBragRequest): ApiResult<MessageResponse?> =
         withContext(ioDispatcher) {
-            ApiResult.mapFromResponse(friendApi.bragToFriend(req))
+            apiCall { friendApi.bragToFriend(req) }
         }
 }

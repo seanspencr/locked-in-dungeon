@@ -13,6 +13,7 @@ import com.example.lockedindungeon.dto.RegisterFirebaseRequest
 import com.example.lockedindungeon.dto.SignupRequest
 import com.example.lockedindungeon.dto.SignupResponse
 import com.example.lockedindungeon.utils.auth.IdentityManager
+import com.example.lockedindungeon.utils.network.apiCall
 import com.example.lockedindungeon.utils.notification.registerFirebaseMessaging
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -45,14 +46,12 @@ class AuthRepository @Inject constructor(
 
     suspend fun registerFirebaseToServer(fid : String, deviceName : String) : ApiResult<FirebaseEntity> =
         withContext(ioDispatcher) {
-            ApiResult.mapFromResponse(userApi.registerFirebaseEntity(RegisterFirebaseRequest(fid, deviceName)))
+            apiCall { userApi.registerFirebaseEntity(RegisterFirebaseRequest(fid, deviceName)) }
         }
 
     suspend fun login(username : String, password : String) : ApiResult<LoginResponse> =
         withContext(ioDispatcher) {
-            val response = authApi.login(LoginRequest(username = username, password = password))
-
-            when (val result = ApiResult.mapFromResponse(response)) {
+            when (val result = apiCall { authApi.login(LoginRequest(username = username, password = password)) }) {
                 is ApiResult.Success -> {
                     IdentityManager.accessToken = result.data.accessToken
                     saveRefreshToken(result.data.refreshToken)
@@ -76,17 +75,14 @@ class AuthRepository @Inject constructor(
 
     suspend fun signup(username : String, password : String) : ApiResult<SignupResponse> =
         withContext(ioDispatcher) {
-            val response = authApi.createUser(SignupRequest(username = username, password = password))
-            return@withContext ApiResult.mapFromResponse(response)
+            return@withContext apiCall { authApi.createUser(SignupRequest(username = username, password = password)) }
         }
 
 
 
     suspend fun tryGetUserInfo() : ApiResult<MeResponse> =
         withContext(ioDispatcher){
-            val response = authApi.me()
-
-            when (val result = ApiResult.mapFromResponse(response)) {
+            when (val result = apiCall { authApi.me() }) {
                 is ApiResult.Success -> {
                     IdentityManager.username = result.data.username
                     Log.d(TAG, "me: ${result.data}")

@@ -4,6 +4,7 @@ import com.example.lockedindungeon.api.UserControllerApi
 import com.example.lockedindungeon.data.model.ApiResult
 import com.example.lockedindungeon.dto.ModifySettingsRequest
 import com.example.lockedindungeon.dto.UserSettings
+import com.example.lockedindungeon.utils.network.apiCall
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,11 +30,11 @@ class UserRepository @Inject constructor(
 
     public suspend fun getUserSettings(): ApiResult<UserSettings?> =
         withContext(ioDispatcher) {
-            ApiResult.mapFromResponse(userApi.getUserSettings())
+            apiCall { userApi.getUserSettings() }
         }
 
     public suspend fun updateSettings(req : ModifySettingsRequest): ApiResult<UserSettings?> =
         withContext(ioDispatcher) {
-            ApiResult.mapFromResponse(userApi.modifySettings(req))
+            apiCall { userApi.modifySettings(req) }
         }
 }
