@@ -111,6 +111,22 @@ class AppDatastoreRepository @Inject constructor(
         }
     }
 
+    /**
+     * Restarts the day streak (0) without touching whether blocking is on.
+     *
+     * Used when the accessibility service gets interrupted: the block stays armed, but the streak
+     * counts from now again. Does nothing when blocking is off, there is no streak to restart.
+     */
+    suspend fun resetStreak() {
+        withContext(ioDispatcher) {
+            appContext.dataStore.edit { prefs ->
+                if (prefs[IS_ACTIVE_KEY] == true) {
+                    prefs[START_TIME_KEY] = LocalDateTime.now(ZoneOffset.UTC).toEpochSecond(ZoneOffset.UTC)
+                }
+            }
+        }
+    }
+
     suspend fun setSettings(settings : AppSettings){
         withContext(ioDispatcher) {
             appContext.dataStore.edit { prefs -> prefs[APP_SETTINGS_KEY] = Json.encodeToString(settings) }

@@ -19,11 +19,13 @@ object AppNotificationChannels {
     const val FRIEND_NOTIFICATION_NAME = "Friend"
     const val BLOCKING_NOTIFICATION_NAME = "AppBlocker Status"
     const val SNOOZE_NAME = "Snooze Notification"
+    const val ACCESSIBILITY_DOWN_NAME = "Blocking Service Alerts"
 
 //  channelId (INT)  ini buat ketika .notify() dia masuk kemana (misal intnya sama berarti ke overwrite contentnya tiap dinotify)
     const val SNOOZE_NOTIFICATION_ID = 0
     const val FRIEND_NOTIFICATION_ID = 1
     const val BLOCKING_NOTIFICATION_ID = 2
+    const val ACCESSIBILITY_DOWN_NOTIFICATION_ID = 3
 
 
 //    notif id (String) ini gunanya buat identifier secara system utk notif channelnya, nanti ketika NotificationCompat.Builder(..., channelId) <- karena si channelId ini juga mapped ke string yang muncul di settings user
@@ -36,6 +38,10 @@ object AppNotificationChannels {
 
     fun snoozeNotificationId(context: Context) : String {
         return context.getString(R.string.snooze_notification_channel_id)
+    }
+
+    fun accessibilityDownNotificationId(context : Context) : String{
+        return context.getString(R.string.accessibility_down_notification_channel_id)
     }
     fun createAll(context: Context) {
         val notificationManager = context.getSystemService<NotificationManager>() ?: return
@@ -62,6 +68,13 @@ object AppNotificationChannels {
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = "Tells you the snooze ran out and that blocking is back on"
+                },
+                NotificationChannel(
+                    accessibilityDownNotificationId(context),
+                    ACCESSIBILITY_DOWN_NAME,
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Warns you when the blocking service is down and has to be turned back on"
                 },
             )
         )

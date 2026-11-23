@@ -1,11 +1,17 @@
 package com.example.lockedindungeon.services
 
 import android.accessibilityservice.AccessibilityService
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
+import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
+import androidx.core.app.NotificationCompat
+import com.example.lockedindungeon.R
 import com.example.lockedindungeon.common.AppBlocker
 import com.example.lockedindungeon.data.local.repositories.AppDatastoreRepository
+import com.example.lockedindungeon.utils.notification.AppNotificationChannels
 import dagger.hilt.EntryPoints
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +64,8 @@ class ScreenDetectionAccesibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.d(tag, "Service started")
+        // the service is back, the "turn it back on" warning is obsolete
+        cancelServiceDownNotification()
     }
 
     override fun onAccessibilityEvent(event : AccessibilityEvent?) {
@@ -77,10 +85,11 @@ class ScreenDetectionAccesibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
-        Log.d(tag, "Service interrupted")
+        Log.d(tag, "Service interrupted, blocking stays active and the streak restarts")
         serviceScope.launch {
-            stateRepository.setActive(false)
+            stateRepository.resetStreak()
         }
+        notifyServiceDown()
     }
 
     override fun onDestroy() {
@@ -89,9 +98,54 @@ class ScreenDetectionAccesibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent : Intent?) : Boolean {
+        // blocking stays on: the user did not ask to unblock, the service just got unbound. The
+        // streak has to restart though, an interrupted service must not keep counting days.
         serviceScope.launch {
-            stateRepository.setActive(false)
+            stateRepository.resetStreak()
         }
+        notifyServiceDown()
         return super.onUnbind(intent)
+    }
+
+    /**
+     * Blocking is not running anymore while this notification is up, so it has to be loud and it has
+     * to lead straight to the accessibility settings page.
+     */
+    private fun notifyServiceDown() {
+        val notificationManager = getSystemService(NotificationManager::class.java) ?: return
+
+        val openSettings = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val contentIntent = PendingIntent.getActivity(
+            this,
+            0,
+            openSettings,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val message = "The blocking service got turned off, so nothing is being blocked right now. " +
+            "Tap here to enable the accessibility service again."
+
+        val notification = NotificationCompat.Builder(
+            this,
+            AppNotificationChannels.accessibilityDownNotificationId(this)
+        )
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("Blocking service is down")
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ERROR)
+            .setAutoCancel(true)
+            .setContentIntent(contentIntent)
+            .build()
+
+        notificationManager.notify(AppNotificationChannels.ACCESSIBILITY_DOWN_NOTIFICATION_ID, notification)
+    }
+
+    private fun cancelServiceDownNotification() {
+        getSystemService(NotificationManager::class.java)
+            ?.cancel(AppNotificationChannels.ACCESSIBILITY_DOWN_NOTIFICATION_ID)
     }
 }
