@@ -14,6 +14,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -91,7 +92,7 @@ fun NfcUnlockDialog(
 
                         Box {
                             OutlinedButton(onClick = { isSnoozeMenuOpen = true }) {
-                                Text("Unblock for ${intervalLabel(snoozeIntervalMinutes)}")
+                                Text("Reactivate blocking after ${intervalLabel(snoozeIntervalMinutes)}")
                             }
 
                             DropdownMenu(
@@ -154,13 +155,39 @@ fun NfcUnlockDialog(
 
                         Spacer(Modifier.height(24.dp))
 
-                        Button({
-                            viewModel.submitDisableAttemptWord(
-                                inputAttempt = inputDisableAttemptWord,
-                                onSuccess = { viewModel.continueState(onDismiss) }
+                        if (state.cooldownSeconds > 0) {
+                            Text(
+                                "Slow down, will continue after timer runs out",
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = TextAlign.Center
                             )
-                        }) {
-                            Text("Declare")
+
+                            Spacer(Modifier.height(8.dp))
+
+                            // ticks down while the user is not allowed to continue
+                            Slider(
+                                value = state.cooldownSeconds.toFloat(),
+                                onValueChange = {},
+                                valueRange = 0f..NfcUnlockDialogViewmodel.DISABLE_COOLDOWN_SECONDS.toFloat(),
+                                enabled = false,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Text(
+                                "${state.cooldownSeconds}s left",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        } else {
+                            Button({
+                                viewModel.submitDisableAttemptWord(
+                                    inputAttempt = inputDisableAttemptWord,
+                                    onSuccess = { viewModel.continueState(onDismiss) }
+                                )
+                            }) {
+                                Text("Declare")
+                            }
                         }
                     }
                 }

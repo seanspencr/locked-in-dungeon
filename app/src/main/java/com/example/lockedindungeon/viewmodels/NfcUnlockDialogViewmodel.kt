@@ -15,12 +15,15 @@ import com.example.lockedindungeon.utils.nfc.parseNdefIntent
 import com.example.lockedindungeon.workers.SnoozeWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Duration
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 
 enum class NfcUnlockDialogStateEnum {
@@ -32,7 +35,9 @@ data class NfcUnlockDialogState(
     public val state : NfcUnlockDialogStateEnum = NfcUnlockDialogStateEnum.INPUT_DISABLE_ATTEMPT_WORD,
     public val nfcHashedPassword : String? = null,
     public val disableAttemptMessage : String? = null,
-    public val disableAttemptWord : String = ""
+    public val disableAttemptWord : String = "",
+    /** Seconds left of the "slow down" wait after the attempt word matched, 0 when not waiting. */
+    public val cooldownSeconds : Int = 0
 )
 
 @HiltViewModel
@@ -48,8 +53,15 @@ class NfcUnlockDialogViewmodel @Inject constructor(
 
     companion object {
         const val SNOOZE_WORK_NAME = "reactivate_blocking_after_snooze"
+
+        /** How long the user has to wait after typing the disable attempt word correctly. */
+        const val DISABLE_COOLDOWN_SECONDS = 30
     }
+
+    private var cooldownJob : Job? = null
+
     fun reset(){
+        cooldownJob?.cancel()
         _state.value = NfcUnlockDialogState()
         viewModelScope.launch {
             val setting = datastoreRepository.settings.first()
@@ -130,7 +142,30 @@ class NfcUnlockDialogViewmodel @Inject constructor(
             )
             return
         }
-        onSuccess()
+
+        // matched: make the user wait before the next step, the screen renders the countdown
+        startDisableCooldown(onFinished = onSuccess)
+    }
+
+    private fun startDisableCooldown(onFinished : () -> Unit) {
+        cooldownJob?.cancel()
+        Log.d(tag, "disable attempt word matched, cooling down for $DISABLE_COOLDOWN_SECONDS s")
+
+        _state.value = _state.value.copy(
+            disableAttemptMessage = null,
+            cooldownSeconds = DISABLE_COOLDOWN_SECONDS
+        )
+
+        cooldownJob = viewModelScope.launch {
+            for (remaining in DISABLE_COOLDOWN_SECONDS downTo 1) {
+                _state.value = _state.value.copy(cooldownSeconds = remaining)
+                delay(300.milliseconds)
+            }
+
+            _state.value = _state.value.copy(cooldownSeconds = 0)
+            Log.d(tag, "cooldown finished, continuing")
+            onFinished()
+        }
     }
 
     fun continueState(onFinalState : ()-> Unit) {
