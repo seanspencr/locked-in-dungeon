@@ -5,6 +5,7 @@ import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.nfc.NfcAdapter
 import android.os.Bundle
 import android.os.Process
@@ -61,6 +62,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import java.io.FileOutputStream
 import javax.inject.Inject
+import androidx.core.net.toUri
 
 @AndroidEntryPoint
 class MainActivity: ComponentActivity() {
@@ -92,6 +94,9 @@ class MainActivity: ComponentActivity() {
         }
         if(!hasUsageStatsPermission()){
             requestUsageStatsPermission()
+        }
+        if(!isOverlayAllowed()){
+            requestDrawOverlay()
         }
 
         setContent {
@@ -226,6 +231,21 @@ class MainActivity: ComponentActivity() {
     fun requestUsageStatsPermission() {
         if (!hasUsageStatsPermission()) {
             val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            startActivity(intent)
+        }
+    }
+
+
+    fun isOverlayAllowed() : Boolean{
+        return Settings.canDrawOverlays(this)
+    }
+
+    fun requestDrawOverlay(){
+        if(!isOverlayAllowed()){
+            val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                "package:${this.packageName}".toUri()).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             startActivity(intent)

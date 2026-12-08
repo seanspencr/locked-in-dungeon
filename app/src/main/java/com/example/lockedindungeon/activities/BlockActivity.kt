@@ -36,4 +36,9 @@ class BlockActivity : Activity() {
         val contentUri: Uri? = getUriForFile(this, "com.example.lockedindungeon", newFile)
         return contentUri
     }
+
+    override fun onStop() {
+        finish()
+        super.onStop()
+    }
 }
