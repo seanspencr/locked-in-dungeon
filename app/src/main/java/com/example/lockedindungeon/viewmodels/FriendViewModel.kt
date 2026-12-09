@@ -24,13 +24,12 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 enum class FriendScreenTabState {
+    ACTIVITIES,
     FRIEND,
-    FOLLOWER,
-    FOLLOWING,
 }
 
 data class FriendScreenState(
-    val tabState : FriendScreenTabState = FriendScreenTabState.FRIEND,
+    val tabState : FriendScreenTabState = FriendScreenTabState.ACTIVITIES,
     val querySearch : String = "",
     val isSearchDialogOpen : Boolean = false,
     val searchResultUsers : List<SearchedUser> = listOf(),

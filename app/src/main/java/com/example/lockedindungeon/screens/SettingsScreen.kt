@@ -4,14 +4,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.BarChart
@@ -19,6 +23,8 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Password
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.Card
@@ -36,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,54 +74,77 @@ fun SettingsScreen(
         TitleBar(text = "Settings")
 
         Column(
-            Modifier
+            modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
+                .padding(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            SettingCard(
-                name = "Disable Attempt Word",
-                icon = Icons.Default.Password,
-                value = state.appSettings.disableAttemptWord,
-                onEditSaved = { viewmodel.saveDisableAttemptWord(it) }
-            )
-
-            SettingToggleCard(
-                name = "Show stats",
-                icon = Icons.Default.BarChart,
-                checked = state.appSettings.showStats,
-                onCheckedChange = { viewmodel.saveShowStats(it) }
-            )
-
-            SettingToggleCard(
-                name = "Show block list",
-                icon = Icons.Default.List,
-                checked = state.appSettings.showBlockList,
-                onCheckedChange = { viewmodel.saveShowBlockList(it) }
-            )
-
-            Button(
-                onClick = {
-                    writeTagViewModel.reset()
-                    isWriteTagDialogOpen = true
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 24.dp)
+            SettingsSection(
+                title = "General",
+                icon = Icons.Default.Tune
             ) {
-                Text("Reset / Register new card")
+                SettingCard(
+                    name = "Disable Attempt Word",
+                    icon = Icons.Default.Password,
+                    value = state.appSettings.disableAttemptWord,
+                    onEditSaved = { viewmodel.saveDisableAttemptWord(it) }
+                )
             }
 
-            Button(
-                onClick = {
-                    if (isLoggedIn) viewmodel.signOut() else onNavigateToLogin()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 24.dp)
-                ,
-
+            SettingsSection(
+                title = "Social",
+                icon = Icons.Default.People
             ) {
-                Text(if (isLoggedIn) "Sign out" else "Sign in")
+                SettingToggleCard(
+                    name = "Show stats on brag",
+                    description = "Whether or not you want to show your stats when bragging to friend",
+                    icon = Icons.Default.BarChart,
+                    checked = state.appSettings.showStats,
+                    onCheckedChange = { viewmodel.saveShowStats(it) }
+                )
+
+                SettingToggleCard(
+                    name = "Show block list",
+                    description = "Share you app block list when bragging to friend",
+                    icon = Icons.Default.List,
+                    checked = state.appSettings.showBlockList,
+                    onCheckedChange = { viewmodel.saveShowBlockList(it) }
+                )
+
+                SettingToggleCard(
+                    name = "Always brag",
+                    description = "Your app usage will always be visible to your friends",
+                    icon = Icons.Default.List,
+                    checked = state.appSettings.alwaysBrag,
+                    onCheckedChange = { viewmodel.saveAlwaysBrag(it) }
+                )
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Button(
+                    onClick = {
+                        writeTagViewModel.reset()
+                        isWriteTagDialogOpen = true
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Reset / Register new card")
+                }
+
+                Button(
+                    onClick = {
+                        if (isLoggedIn) viewmodel.signOut() else onNavigateToLogin()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (isLoggedIn) "Sign out" else "Sign in")
+                }
             }
         }
 
@@ -124,6 +154,41 @@ fun SettingsScreen(
                 onDismiss = { isWriteTagDialogOpen = false }
             )
         }
+    }
+}
+
+@Composable
+private fun SettingsSection(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        content()
     }
 }
 
@@ -195,6 +260,7 @@ fun EditStringSettingDialog(initialValue: String, name: String, onDismiss: () ->
 @Composable
 fun SettingToggleCard(
     name: String,
+    description : String? = null,
     icon: ImageVector,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
@@ -202,11 +268,11 @@ fun SettingToggleCard(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
@@ -218,13 +284,27 @@ fun SettingToggleCard(
                 icon,
                 contentDescription = name
             )
-            Text(
-                text = name,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                description?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
         }
 
         Switch(
@@ -241,11 +321,11 @@ fun SettingCard(name: String, icon: ImageVector, value: String?, onEditSaved: (S
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable { isDialogOpen = true }
             .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(

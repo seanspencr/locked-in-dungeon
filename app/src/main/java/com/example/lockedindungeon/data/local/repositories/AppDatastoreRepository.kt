@@ -35,8 +35,11 @@ private val Context.dataStore by preferencesDataStore(name = "app_settings")
 data class AppSettings(
     val disableAttemptWord : String = "failure",
     val showStats : Boolean = true,
-    val showBlockList : Boolean = true
-)
+    val showBlockList : Boolean = true,
+    val alwaysBrag: Boolean = true
+) {
+
+}
 
 @Singleton
 class AppDatastoreRepository @Inject constructor(

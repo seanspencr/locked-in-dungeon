@@ -60,6 +60,11 @@ class SettingsViewmodel @Inject constructor(
         pushToRemote()
     }
 
+    fun saveAlwaysBrag(newVal: Boolean) {
+        applyLocal { it.copy(alwaysBrag = newVal) }
+        pushToRemote()
+    }
+
     fun clearError() {
         _state.value = _state.value.copy(errorMessage = null)
     }
@@ -124,4 +129,5 @@ class SettingsViewmodel @Inject constructor(
             }
         }
     }
+
 }

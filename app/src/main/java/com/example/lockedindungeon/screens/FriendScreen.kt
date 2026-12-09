@@ -13,13 +13,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
@@ -46,8 +50,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -96,19 +102,14 @@ fun FriendScreen(
                     ) {
                         Text(
                             text = when (tab) {
+                                FriendScreenTabState.ACTIVITIES -> "Activities"
                                 FriendScreenTabState.FRIEND -> "Friends"
-                                FriendScreenTabState.FOLLOWER -> "Followers"
-                                FriendScreenTabState.FOLLOWING -> "Following"
-                            }
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-            }
-
-            val currentUsers = when (state.tabState) {
-                FriendScreenTabState.FRIEND -> state.friendList
-                FriendScreenTabState.FOLLOWER -> state.followerList
-                FriendScreenTabState.FOLLOWING -> state.followingUserList
             }
 
             PullToRefreshBox(
@@ -118,37 +119,50 @@ fun FriendScreen(
                     .fillMaxSize()
                     .weight(1f)
             ) {
-                LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    if (currentUsers.isEmpty()) {
-                        // an item instead of a plain Box, so dragging down still works when empty
-                        item {
-                            Box(
-                                modifier = Modifier.fillParentMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "No ${state.tabState.name.lowercase()}s found",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    } else {
-                        items(currentUsers) { user ->
-                            UserCard(
-                                user = user,
-                                onFollow = { viewModel.follow(user) },
-                                onUnfollow = { viewModel.unfollow(user) },
-                                onBrag = if (state.tabState == FriendScreenTabState.FRIEND) {
-                                    { viewModel.openBragDialog(user) }
-                                } else {
-                                    null
-                                }
+                when (state.tabState) {
+                    FriendScreenTabState.ACTIVITIES -> {
+                        FriendActivitiesTab(modifier = Modifier.fillMaxSize())
+                    }
+                    FriendScreenTabState.FRIEND -> {
+                        LazyColumn(
+                            contentPadding = PaddingValues(
+                                start = 20.dp,
+                                end = 20.dp,
+                                top = 12.dp,
+                                bottom = 88.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            friendSection(
+                                title = "Pending Requests",
+                                icon = Icons.Default.PersonAdd,
+                                users = state.followerList,
+                                emptyText = "No pending requests",
+                                onFollow = viewModel::follow,
+                                onUnfollow = viewModel::unfollow
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+
+                            friendSection(
+                                title = "Friends",
+                                icon = Icons.Default.People,
+                                users = state.friendList,
+                                emptyText = "No friends yet",
+                                topSpacing = 16.dp,
+                                onFollow = viewModel::follow,
+                                onUnfollow = viewModel::unfollow,
+                                onBrag = viewModel::openBragDialog
+                            )
+
+                            friendSection(
+                                title = "Following",
+                                icon = Icons.Default.Person,
+                                users = state.followingUserList,
+                                emptyText = "Not following anyone",
+                                topSpacing = 16.dp,
+                                onFollow = viewModel::follow,
+                                onUnfollow = viewModel::unfollow
+                            )
                         }
                     }
                 }
@@ -186,6 +200,82 @@ fun FriendScreen(
             onUnfollow = { viewModel.unfollow(it) },
             onDismissRequest = { viewModel.dismissSearchDialog() }
         )
+    }
+}
+
+private fun LazyListScope.friendSection(
+    title: String,
+    icon: ImageVector,
+    users: List<SearchedUser>,
+    emptyText: String,
+    topSpacing: Dp = 0.dp,
+    onFollow: (SearchedUser) -> Unit,
+    onUnfollow: (SearchedUser) -> Unit,
+    onBrag: ((SearchedUser) -> Unit)? = null
+) {
+    item {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = topSpacing)
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+
+    if (users.isEmpty()) {
+        item {
+            Text(
+                text = emptyText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+            )
+        }
+    } else {
+        items(users) { user ->
+            UserCard(
+                user = user,
+                onFollow = { onFollow(user) },
+                onUnfollow = { onUnfollow(user) },
+                onBrag = onBrag?.let { callback -> { callback(user) } }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FriendActivitiesTab(modifier: Modifier = Modifier) {
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        modifier = modifier
+    ) {
+        // an item instead of a plain Box, so dragging down still works when empty
+        item {
+            Box(
+                modifier = Modifier.fillParentMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No activities yet",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
