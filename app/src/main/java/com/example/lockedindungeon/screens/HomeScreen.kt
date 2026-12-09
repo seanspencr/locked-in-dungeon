@@ -34,6 +34,8 @@ import com.example.lockedindungeon.components.WriteTagPasswordDialog
  import com.example.lockedindungeon.viewmodels.HomeViewModel
  import com.example.lockedindungeon.viewmodels.NfcUnlockDialogViewmodel
  import com.example.lockedindungeon.viewmodels.WriteTagViewModel
+ import com.google.firebase.Firebase
+ import com.google.firebase.crashlytics.crashlytics
  import com.lottiefiles.dotlottie.core.util.DotLottieEventListener
 
 @Composable
@@ -122,6 +124,15 @@ fun HomeScreen(
         }) {
             Text(text = "Reset / Register new card")
         }
+
+//        Button(
+//            onClick = {
+//                Firebase.crashlytics.log("Crashed")
+//                throw RuntimeException("testing crash")
+//            }
+//        ){
+//            Text(text = "test crash")
+//        }
 
         if (!isLoggedIn) {
             TextButton(onClick = onNavigateToLogin) {

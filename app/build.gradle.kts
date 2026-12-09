@@ -11,6 +11,7 @@ plugins {
     kotlin("plugin.serialization") version "2.0.21"
     id("com.google.gms.google-services")
     id("org.openapi.generator") version "7.27.0"
+    id("com.google.firebase.crashlytics")
 }
 
 
@@ -197,6 +198,10 @@ dependencies {
     implementation(libs.retrofit.converter.kotlinx.serialization)
     implementation(libs.retrofit.converter.scalars)
     implementation(libs.okhttp.logging.interceptor)
+
+//    firebase crashlytics
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.analytics)
 
 
 //    unit testnya openapi
