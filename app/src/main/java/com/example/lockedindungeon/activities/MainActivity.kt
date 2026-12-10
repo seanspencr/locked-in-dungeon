@@ -51,7 +51,7 @@ import com.example.lockedindungeon.components.NavigationParent
 import com.example.lockedindungeon.components.NavigationRoute
 import com.example.lockedindungeon.components.ParentNavigationBar
 import com.example.lockedindungeon.data.local.repositories.AppDatastoreRepository
-import com.example.lockedindungeon.common.NfcWrapper
+import com.example.lockedindungeon.usecase.NfcWrapperUseCase
 import com.example.lockedindungeon.services.ForegroundPackageDetectionService
 import com.example.lockedindungeon.services.ScreenDetectionAccesibilityService
 import com.example.lockedindungeon.ui.theme.LockedInDungeonTheme
@@ -75,7 +75,7 @@ class MainActivity: ComponentActivity() {
 
     @Inject lateinit var appDatastoreRepository: AppDatastoreRepository
 
-    @Inject lateinit var nfcWrapper : NfcWrapper;
+    @Inject lateinit var nfcWrapperUseCase: NfcWrapperUseCase
 
     companion object {
         val tag : String = "MainActivity"
@@ -131,7 +131,7 @@ class MainActivity: ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        nfcWrapper.enable()
+        nfcWrapperUseCase.enable()
         if (hasUsageStatsPermission() && !ForegroundPackageDetectionService.isRunning.value) {
             startForegroundService(Intent(applicationContext, ForegroundPackageDetectionService::class.java))
         }
@@ -139,7 +139,7 @@ class MainActivity: ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
-        nfcWrapper.disable()
+        nfcWrapperUseCase.disable()
     }
 
     /**

@@ -1,4 +1,4 @@
-package com.example.lockedindungeon.common
+package com.example.lockedindungeon.usecase
 
 import android.content.Context
 import android.content.Intent
@@ -29,29 +29,29 @@ import kotlin.time.Duration.Companion.milliseconds
  * cache instead of duplicating the logic.
  */
 @Singleton
-class AppBlocker @Inject constructor(
-    @ApplicationContext private val appContext : Context,
-    private val blockingRepository : AppBlockingRepository,
-    private val usageRepository : AppUsageRepository,
-    private val datastoreRepository : AppDatastoreRepository,
-    private val urlDetector : UrlDetector
+class AppBlockerUseCase @Inject constructor(
+    @ApplicationContext private val appContext: Context,
+    private val blockingRepository: AppBlockingRepository,
+    private val usageRepository: AppUsageRepository,
+    private val datastoreRepository: AppDatastoreRepository,
+    private val urlDetectorUseCase: UrlDetectorUseCase
 ) {
 
     companion object {
-        private val tag : String = "AppBlocker"
+        private const val TAG = "AppBlockerUseCase"
     }
 
     /** Mirrors the stored state, no manual cache to keep in sync. */
-    val isBlockingActive : StateFlow<Boolean> = datastoreRepository.isActive
+    val isBlockingActive: StateFlow<Boolean> = datastoreRepository.isActive
 
     /** Room keeps this hot, so a newly added blocked package needs no side loading. */
-    private val blockingDetails : StateFlow<List<AppBlockingDetail>> = blockingRepository.blockingDetails
+    private val blockingDetails: StateFlow<List<AppBlockingDetail>> = blockingRepository.blockingDetails
 
     /**
      * Entry point for the accessibility service: blocks [packageName] when its rule says so, or when
      * the browser inside it opened a blocked url.
      */
-    suspend fun onScreenChanged(packageName : String?, nodeInfo : AccessibilityNodeInfo?) {
+    suspend fun onScreenChanged(packageName: String?, nodeInfo: AccessibilityNodeInfo?) {
         if (!isBlockingActive.value) return
         if (packageName.isNullOrEmpty()) return
         if (packageName == appContext.packageName) return
@@ -61,17 +61,17 @@ class AppBlocker @Inject constructor(
         if (detail == null && !browser) return
 
         val shouldBlockPackage = isBlocked(detail)
-        val url = if (browser && nodeInfo != null) urlDetector.getUrl(nodeInfo, packageName) else null
+        val url = if (browser && nodeInfo != null) urlDetectorUseCase.getUrl(nodeInfo, packageName) else null
         val shouldBlockUrl = browser && isUrlBlocked(url)
 
         if (!shouldBlockPackage && !shouldBlockUrl) return
 
-        Log.d(tag, "blocking $packageName, package=$shouldBlockPackage url=$shouldBlockUrl ($url)")
+        Log.d(TAG, "blocking $packageName, package=$shouldBlockPackage url=$shouldBlockUrl ($url)")
 
         if (shouldBlockUrl && url != null && nodeInfo != null) {
             // push the browser off the blocked page and blank the url bar
             showBlocking(packageName)
-            urlDetector.redirect(nodeInfo, packageName, "about:blank")
+            urlDetectorUseCase.redirect(nodeInfo, packageName, "about:blank")
         }
 
         // let the app settle before the overlay steals focus
@@ -80,28 +80,28 @@ class AppBlocker @Inject constructor(
     }
 
     /** For the window event detector, where only the url is known. */
-    suspend fun onUrlOpened(url : String) {
+    suspend fun onUrlOpened(url: String) {
         if (!isBlockingActive.value) return
         if (!isUrlBlocked(url)) {
-            Log.d(tag, "$url is not blocked")
+            Log.d(TAG, "$url is not blocked")
             return
         }
 
-        Log.d(tag, "blocked url opened: $url")
+        Log.d(TAG, "blocked url opened: $url")
         showBlockScreen(null)
     }
 
     /** For the window event detector, where only the package is known. */
-    suspend fun onPackageOpened(packageName : String) {
+    suspend fun onPackageOpened(packageName: String) {
         if (!isBlockingActive.value) return
         if (!isBlocked(findPackageDetail(packageName))) return
 
-        Log.d(tag, "blocked package opened: $packageName")
+        Log.d(TAG, "blocked package opened: $packageName")
         showBlockScreen(packageName)
     }
 
     /** Sends the browser away from the blocked page. */
-    fun showBlocking(packageName : String) {
+    fun showBlocking(packageName: String) {
         val stopIntent = Intent(Intent.ACTION_VIEW, Uri.parse("about:blank")).apply {
             setPackage(packageName)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
@@ -110,7 +110,7 @@ class AppBlocker @Inject constructor(
     }
 
     /** Turns a blocking rule into a yes/no for right now. */
-    suspend fun isBlocked(detail : AppBlockingDetail?) : Boolean {
+    suspend fun isBlocked(detail: AppBlockingDetail?): Boolean {
         if (detail == null) return false
         return when (detail.blockingType) {
             BlockingType.TIMER -> isTimerExceeded(detail)
@@ -119,15 +119,15 @@ class AppBlocker @Inject constructor(
         }
     }
 
-    suspend fun isTimerExceeded(detail : AppBlockingDetail) : Boolean {
+    suspend fun isTimerExceeded(detail: AppBlockingDetail): Boolean {
         val usage = usageRepository.getUsageDurationMinutes(detail.packageNameOrUrl)
         val shouldBlock = usage >= (detail.timerDurationMinute ?: 0)
 
-        Log.d(tag, "usage=$usage timer=${detail.timerDurationMinute} shouldBlock=$shouldBlock")
+        Log.d(TAG, "usage=$usage timer=${detail.timerDurationMinute} shouldBlock=$shouldBlock")
         return shouldBlock
     }
 
-    fun isInsideBlockedTimeframe(detail : AppBlockingDetail) : Boolean {
+    fun isInsideBlockedTimeframe(detail: AppBlockingDetail): Boolean {
         val startHour = detail.startHour ?: return false
         val startMin = detail.startMinute ?: return false
         val endHour = detail.endHour ?: return false
@@ -138,14 +138,14 @@ class AppBlocker @Inject constructor(
         val endTime = LocalTime.of(endHour, endMin)
         val isInside = now.isAfter(startTime) && now.isBefore(endTime)
 
-        Log.d(tag, "window $startTime-$endTime now=$now inside=$isInside")
+        Log.d(TAG, "window $startTime-$endTime now=$now inside=$isInside")
         return isInside
     }
 
-    private fun findPackageDetail(packageName : String) : AppBlockingDetail? =
+    private fun findPackageDetail(packageName: String): AppBlockingDetail? =
         blockingDetails.value.firstOrNull { it.packageNameOrUrl == packageName }
 
-    private suspend fun isUrlBlocked(url : String?) : Boolean {
+    private suspend fun isUrlBlocked(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
 
         val detail = blockingDetails.value.firstOrNull {
@@ -155,7 +155,7 @@ class AppBlocker @Inject constructor(
         return isBlocked(detail)
     }
 
-    private fun showBlockScreen(packageName : String?) {
+    private fun showBlockScreen(packageName: String?) {
         val intent = Intent(appContext, BlockActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             if (packageName != null) {
@@ -165,8 +165,8 @@ class AppBlocker @Inject constructor(
         appContext.startActivity(intent)
     }
 
-    suspend fun onPackagesOpened(packages : List<String>) {
-        for (name in packages){
+    suspend fun onPackagesOpened(packages: List<String>) {
+        for (name in packages) {
             this.onPackageOpened(name)
         }
     }

@@ -9,9 +9,9 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.app.NotificationCompat
 import com.example.lockedindungeon.R
-import com.example.lockedindungeon.common.AppBlocker
 import com.example.lockedindungeon.data.local.repositories.AppDatastoreRepository
-import com.example.lockedindungeon.utils.notification.AppNotificationChannels
+import com.example.lockedindungeon.usecase.AppBlockerUseCase
+import com.example.lockedindungeon.usecase.AppNotificationChannelsUseCase
 import dagger.hilt.EntryPoints
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 
 
 /**
- * Feeds accessibility events to [AppBlocker], which owns the blocking rules and the block screen.
+ * Feeds accessibility events to [AppBlockerUseCase], which owns the blocking rules and the block screen.
  *
  * The service only does what an AccessibilityService alone can do: receive events and notice when it
  * gets unbound. Which packages wake it up is configured in `res/xml/accessibilityservice.xml`.
@@ -28,7 +28,8 @@ import kotlinx.coroutines.launch
 class ScreenDetectionAccesibilityService : AccessibilityService() {
 
     private lateinit var stateRepository : AppDatastoreRepository
-    private lateinit var appBlocker : AppBlocker
+    private lateinit var appBlockerUseCase : AppBlockerUseCase
+    private lateinit var appNotificationChannelsUseCase : AppNotificationChannelsUseCase
     private lateinit var serviceScope : CoroutineScope
 
 //    IDK WHAT IS THIS tapi katanya karena accessibility service ga ngikut lifecycle yg bisa diurus sm hilt jadi gabisa
@@ -36,7 +37,8 @@ class ScreenDetectionAccesibilityService : AccessibilityService() {
     @dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
     interface AppBlockServiceEntryPoint {
         fun getStateRepository() : AppDatastoreRepository
-        fun getAppBlocker() : AppBlocker
+        fun getAppBlockerUseCase() : AppBlockerUseCase
+        fun getAppNotificationChannelsUseCase() : AppNotificationChannelsUseCase
     }
 
     companion object {
@@ -56,7 +58,8 @@ class ScreenDetectionAccesibilityService : AccessibilityService() {
             AppBlockServiceEntryPoint::class.java
         )
         stateRepository = entryPoint.getStateRepository()
-        appBlocker = entryPoint.getAppBlocker()
+        appBlockerUseCase = entryPoint.getAppBlockerUseCase()
+        appNotificationChannelsUseCase = entryPoint.getAppNotificationChannelsUseCase()
         serviceScope = CoroutineScope(Dispatchers.IO)
         super.onCreate()
     }
@@ -72,7 +75,7 @@ class ScreenDetectionAccesibilityService : AccessibilityService() {
         val ev = event ?: return
 
         // cheap checks first, the blocking decision itself runs off the main thread
-        if (!appBlocker.isBlockingActive.value) return
+        if (!appBlockerUseCase.isBlockingActive.value) return
         if (ev.packageName == applicationContext.packageName) return
         if (ev.eventType !in WATCHED_EVENTS) return
 
@@ -80,7 +83,7 @@ class ScreenDetectionAccesibilityService : AccessibilityService() {
         val source = ev.source
 
         serviceScope.launch {
-            appBlocker.onScreenChanged(packageName, source)
+            appBlockerUseCase.onScreenChanged(packageName, source)
         }
     }
 
@@ -129,7 +132,7 @@ class ScreenDetectionAccesibilityService : AccessibilityService() {
 
         val notification = NotificationCompat.Builder(
             this,
-            AppNotificationChannels.accessibilityDownNotificationId(this)
+            appNotificationChannelsUseCase.accessibilityDownNotificationId()
         )
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Blocking service is down")
@@ -141,11 +144,11 @@ class ScreenDetectionAccesibilityService : AccessibilityService() {
             .setContentIntent(contentIntent)
             .build()
 
-        notificationManager.notify(AppNotificationChannels.ACCESSIBILITY_DOWN_NOTIFICATION_ID, notification)
+        notificationManager.notify(AppNotificationChannelsUseCase.ACCESSIBILITY_DOWN_NOTIFICATION_ID, notification)
     }
 
     private fun cancelServiceDownNotification() {
         getSystemService(NotificationManager::class.java)
-            ?.cancel(AppNotificationChannels.ACCESSIBILITY_DOWN_NOTIFICATION_ID)
+            ?.cancel(AppNotificationChannelsUseCase.ACCESSIBILITY_DOWN_NOTIFICATION_ID)
     }
 }

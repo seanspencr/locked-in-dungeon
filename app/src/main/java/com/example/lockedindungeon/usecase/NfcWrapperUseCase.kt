@@ -1,4 +1,4 @@
-package com.example.lockedindungeon.common
+package com.example.lockedindungeon.usecase
 
 import android.app.Activity
 import android.app.PendingIntent
@@ -9,9 +9,8 @@ import android.nfc.tech.Ndef
 import dagger.hilt.android.scopes.ActivityScoped
 import javax.inject.Inject
 
-
 @ActivityScoped
-class NfcWrapper @Inject constructor(
+class NfcWrapperUseCase @Inject constructor(
     private val activity: Activity
 ) {
     private val nfcAdapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(activity)
@@ -23,6 +22,7 @@ class NfcWrapper @Inject constructor(
             PendingIntent.FLAG_MUTABLE
         )
     }
+
     val ndefFilter = IntentFilter(NfcAdapter.ACTION_NDEF_DISCOVERED).apply {
         try {
             addDataType("*/*")
@@ -34,7 +34,6 @@ class NfcWrapper @Inject constructor(
     private val techLists = arrayOf(
         arrayOf(Ndef::class.java.name),
     )
-
 
     private val intentFilters = arrayOf(ndefFilter)
 
@@ -50,5 +49,4 @@ class NfcWrapper @Inject constructor(
     fun disable() {
         nfcAdapter?.disableForegroundDispatch(activity)
     }
-
 }

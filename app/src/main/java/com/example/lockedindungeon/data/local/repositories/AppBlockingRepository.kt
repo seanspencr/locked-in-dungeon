@@ -25,7 +25,7 @@ class AppBlockingRepository @Inject constructor(
      * The blocked packages and urls, kept hot on [applicationScope].
      *
      * Eagerly on purpose: the accessibility service and
-     * [com.example.lockedindungeon.common.AppBlocker] read `.value` without being UI subscribers,
+     * [com.example.lockedindungeon.usecase.AppBlockerUseCase] read `.value` without being UI subscribers,
      * and a lazy StateFlow would hand them the empty initial value instead of the room snapshot.
      */
     val blockingDetails : StateFlow<List<AppBlockingDetail>> = db.appBlockingDetailDao()

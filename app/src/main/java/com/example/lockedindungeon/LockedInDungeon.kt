@@ -3,7 +3,7 @@ package com.example.lockedindungeon
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import com.example.lockedindungeon.utils.notification.AppNotificationChannels
+import com.example.lockedindungeon.usecase.AppNotificationChannelsUseCase
 import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -16,6 +16,7 @@ class LockedInDungeon : Application(), Configuration.Provider {
         public const val TAG = "LockedInDungeon"
     }
     @Inject lateinit var workerFactory: HiltWorkerFactory
+    @Inject lateinit var appNotificationChannelsUseCase: AppNotificationChannelsUseCase
 
     /**
      * Token/FIS callbacks land here instead of the main thread, so a busy UI thread cannot make a
@@ -32,7 +33,7 @@ class LockedInDungeon : Application(), Configuration.Provider {
         super.onCreate()
         // runs on every process start, including service-only background starts where no activity
         // exists yet, so the channels are always there before anything posts on them
-        AppNotificationChannels.createAll(this)
+        appNotificationChannelsUseCase.createAll()
 
         // Registers this installation with FCM. The result is not the id, the id arrives in
         // FirebaseMessagingService.onRegistered(installationId).

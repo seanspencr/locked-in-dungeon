@@ -11,7 +11,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.lockedindungeon.R
 import com.example.lockedindungeon.data.local.repositories.AppDatastoreRepository
-import com.example.lockedindungeon.utils.notification.AppNotificationChannels
+import com.example.lockedindungeon.usecase.AppNotificationChannelsUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -20,7 +20,8 @@ import kotlinx.coroutines.flow.first
 class SnoozeWorker @AssistedInject constructor(
     @Assisted val context : Context,
     @Assisted workerParams : WorkerParameters,
-    private val datastoreRepository: AppDatastoreRepository
+    private val datastoreRepository: AppDatastoreRepository,
+    private val appNotificationChannelsUseCase: AppNotificationChannelsUseCase
 )
 : CoroutineWorker(appContext = context, params = workerParams) {
 
@@ -41,7 +42,7 @@ class SnoozeWorker @AssistedInject constructor(
 
     private fun buildNotif() : Notification {
         // the channel is registered once in LockedInDungeon.onCreate, not here
-        return NotificationCompat.Builder(context, AppNotificationChannels.snoozeNotificationId(applicationContext)).apply {
+        return NotificationCompat.Builder(context, appNotificationChannelsUseCase.snoozeNotificationId()).apply {
             setSmallIcon(R.drawable.ic_launcher_foreground)
             setContentTitle("Reactivating Blocking")
             setContentText("Snooze duration ran out, reactivating blocking")
@@ -54,6 +55,6 @@ class SnoozeWorker @AssistedInject constructor(
     private fun publishNotif(){
         val notif = buildNotif()
         context.getSystemService<NotificationManager>()
-            ?.notify(AppNotificationChannels.SNOOZE_NOTIFICATION_ID, notif)
+            ?.notify(AppNotificationChannelsUseCase.SNOOZE_NOTIFICATION_ID, notif)
     }
 }

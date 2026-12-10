@@ -17,7 +17,7 @@ import com.example.lockedindungeon.activities.MainActivity
 import com.example.lockedindungeon.data.local.entities.Notification as NotificationEntity
 import com.example.lockedindungeon.data.local.entities.NotificationType
 import com.example.lockedindungeon.data.local.repositories.NotificationLocalRepository
-import com.example.lockedindungeon.utils.notification.AppNotificationChannels
+import com.example.lockedindungeon.usecase.AppNotificationChannelsUseCase
 import com.example.lockedindungeon.workers.MyWorker
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -31,6 +31,7 @@ import javax.inject.Inject
 class FirebaseMessagingServiceImpl : FirebaseMessagingService() {
 
     @Inject lateinit var notificationRepository : NotificationLocalRepository
+    @Inject lateinit var appNotificationChannelsUseCase : AppNotificationChannelsUseCase
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -275,7 +276,7 @@ class FirebaseMessagingServiceImpl : FirebaseMessagingService() {
         )
 
         // channel is registered once in LockedInDungeon.onCreate, so only its id is needed here
-        val channelId = AppNotificationChannels.friendNotificationId(this)
+        val channelId = appNotificationChannelsUseCase.friendNotificationId()
         val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         val notificationBuilder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_launcher_foreground)

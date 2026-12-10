@@ -12,10 +12,10 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.work.ForegroundInfo
 import com.example.lockedindungeon.R
-import com.example.lockedindungeon.common.AppBlocker
 import com.example.lockedindungeon.data.local.repositories.AppUsageRepository
+import com.example.lockedindungeon.usecase.AppBlockerUseCase
+import com.example.lockedindungeon.usecase.AppNotificationChannelsUseCase
 import com.example.lockedindungeon.utils.blocking.toUsageEventName
-import com.example.lockedindungeon.utils.notification.AppNotificationChannels
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -43,7 +43,10 @@ class ForegroundPackageDetectionService : Service() {
     lateinit var appContext: Context // Renamed to avoid clashing with Service's getApplicationContext()
 
     @Inject
-    lateinit var appBlocker: AppBlocker
+    lateinit var appBlockerUseCase: AppBlockerUseCase
+
+    @Inject
+    lateinit var appNotificationChannelsUseCase: AppNotificationChannelsUseCase
     private val TAG = "ForegroundPackageDetectionService"
 
     private val packageStackStatus : MutableMap<String, Int> = mutableMapOf();
@@ -64,7 +67,7 @@ class ForegroundPackageDetectionService : Service() {
     }
 
     private fun buildNotification() : Notification {
-        return Notification.Builder(applicationContext, AppNotificationChannels.blockingNotificationId(appContext)).apply {
+        return Notification.Builder(applicationContext, appNotificationChannelsUseCase.blockingNotificationId()).apply {
             setContentTitle("App Monitoring Started")
             setContentText("Locked in Dungeon is monitoring your phone right now")
             setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -75,12 +78,12 @@ class ForegroundPackageDetectionService : Service() {
 
     private fun publishNotification(){
         val notif = buildNotification()
-        getSystemService(NotificationManager::class.java).notify(AppNotificationChannels.BLOCKING_NOTIFICATION_ID,  notif)
+        getSystemService(NotificationManager::class.java).notify(AppNotificationChannelsUseCase.BLOCKING_NOTIFICATION_ID,  notif)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = buildNotification()
-        startForeground(AppNotificationChannels.BLOCKING_NOTIFICATION_ID, notification, FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        startForeground(AppNotificationChannelsUseCase.BLOCKING_NOTIFICATION_ID, notification, FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
 
         startDetection()
 
@@ -97,7 +100,7 @@ class ForegroundPackageDetectionService : Service() {
 
                 events?.let {
                     var packageNames = getForegroundApp(it)
-                    appBlocker.onPackagesOpened(packageNames);
+                    appBlockerUseCase.onPackagesOpened(packageNames);
                 }
 
                 delay(1500.milliseconds)

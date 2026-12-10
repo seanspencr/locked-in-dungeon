@@ -1,16 +1,13 @@
-package com.example.lockedindungeon.common
+package com.example.lockedindungeon.usecase
 
 import android.os.Bundle
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
-import com.example.lockedindungeon.services.ScreenDetectionAccesibilityService.Companion.tag
 import com.example.lockedindungeon.utils.blocking.parseDomainFromUrl
-import dagger.Component
 import javax.inject.Inject
 import javax.inject.Singleton
 
-
-enum class BrowserName(val packageName: String){
+enum class BrowserName(val packageName: String) {
     CHROME("com.android.chrome"),
     CHROME_BETA("com.chrome.beta"),
     CHROME_DEV("com.chrome.dev"),
@@ -42,20 +39,24 @@ enum class BrowserName(val packageName: String){
     }
 }
 
-class UrlDetector @Inject constructor() {
+@Singleton
+class UrlDetectorUseCase @Inject constructor() {
 
-    fun getUrl(node : AccessibilityNodeInfo, packageName: String) : String{
+    companion object {
+        private const val TAG = "UrlDetectorUseCase"
+    }
 
-        val browserName : BrowserName = BrowserName.fromPackageName(packageName) ?: return ""
+    fun getUrl(node: AccessibilityNodeInfo, packageName: String): String {
+        val browserName: BrowserName = BrowserName.fromPackageName(packageName) ?: return ""
 
-        Log.d(tag, "Event detected in browser $browserName")
-        var nodeTree = parseAccessibilityTree(node, mutableListOf<AccessibilityNodeInfo>())
+        Log.d(TAG, "Event detected in browser $browserName")
+        val nodeTree = parseAccessibilityTree(node, mutableListOf())
         nodeTree.forEach { it ->
-            if(it.viewIdResourceName != null && it.viewIdResourceName != "null" && it.text != null && it.text != "null"){
-                if(it.viewIdResourceName == getUrlBarViewId(browserName)){
+            if (it.viewIdResourceName != null && it.viewIdResourceName != "null" && it.text != null && it.text != "null") {
+                if (it.viewIdResourceName == getUrlBarViewId(browserName)) {
                     // If the URL bar is currently focused, the user is likely still typing or looking at suggestions.
                     // We skip detection in this state to avoid premature blocking from autocomplete.
-                    Log.d(tag, it.text.toString())
+                    Log.d(TAG, it.text.toString())
                     if (it.isFocused) {
                         return@forEach
                     }
@@ -81,8 +82,8 @@ class UrlDetector @Inject constructor() {
         }
     }
 
-    private fun getUrlBarViewId(browserName: BrowserName) : String?{
-        return when(browserName){
+    private fun getUrlBarViewId(browserName: BrowserName): String? {
+        return when (browserName) {
             BrowserName.CHROME -> "com.android.chrome:id/url_bar"
             BrowserName.CHROME_BETA -> "com.android.chrome:id/url_bar"
             BrowserName.CHROME_DEV -> "com.android.chrome:id/url_bar"
