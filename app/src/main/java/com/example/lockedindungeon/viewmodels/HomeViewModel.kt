@@ -8,6 +8,8 @@ import com.example.lockedindungeon.data.local.repositories.AppDatastoreRepositor
 import com.example.lockedindungeon.data.model.ApiResult
 import com.example.lockedindungeon.data.remote.AuthRepository
 import com.example.lockedindungeon.dto.MeResponse
+import com.example.lockedindungeon.utils.nfc.decryptNfcMessage
+import com.example.lockedindungeon.utils.nfc.parseNdefIntent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,12 +22,12 @@ data class HomeState (
     public val isBlockActive : Boolean = false,
     public val currentDayStreak : Int = 0,
     public val isNfcDialogOpen : Boolean = false,
+    public val isWriteTagDialogOpen : Boolean = false,
     public val isNotificationDialogDismissed : Boolean = false,
-    /** Last network failure, shown once by the screen and then cleared. */
-    public val errorMessage : String? = null
-
-    // NfcDialog: read the card and toggle blocking
-
+    /** Last network or NFC failure, shown once by the screen and then cleared. */
+    public val errorMessage : String? = null,
+    /** Short one-shot feedback (e.g. blocking enabled), shown once and then cleared. */
+    public val statusMessage : String? = null
 )
 
 @HiltViewModel
@@ -37,43 +39,90 @@ class HomeViewModel @Inject constructor(
     private val _state: MutableStateFlow<HomeState> = MutableStateFlow(HomeState())
     public val state : StateFlow<HomeState> = _state
 
-
     init {
-        _state.value = _state.value.copy(
-            currentDayStreak = stateRepository.currentDayStreak.value,
-            isBlockActive = stateRepository.isActive.value
-        )
+        viewModelScope.launch {
+            stateRepository.isActive.collect { active ->
+                _state.value = _state.value.copy(isBlockActive = active)
+            }
+        }
+
+        viewModelScope.launch {
+            stateRepository.currentDayStreak.collect { streak ->
+                _state.value = _state.value.copy(currentDayStreak = streak)
+            }
+        }
 
         hydrateUser()
     }
 
     /**
-     * Entry point for a card that is not being written by the register-a-card flow: the card
-     * gets read and the user is asked for the password on it.
+     * Entry point for a card tapped outside the register-a-card step:
+     * - Blocking OFF + valid encrypted note on card -> enable blocking immediately.
+     * - Blocking OFF + no valid note yet (first time / unregistered card) -> prompt for "Message for future me".
+     * - Blocking ON  + valid encrypted note on card -> open unlock dialog showing the past-self note.
+     * - Blocking ON  + unrecognized card -> reject without disabling blocking.
      */
-    public fun onNdefIntent(intent : Intent){
-//        klo ada ndef intent brarti dia mau unlock
-        _state.value = _state.value.copy(
-            isNfcDialogOpen = true
-        )
+    public fun onNdefIntent(
+        intent: Intent,
+        onOpenUnlockDialog: (pastSelfMessage: String) -> Unit,
+        onRequireCardSetup: () -> Unit
+    ) {
+        val rawPayload = parseNdefIntent(intent)?.firstOrNull()?.firstOrNull()
+        val pastSelfMessage = rawPayload?.let { decryptNfcMessage(it) }
+        val isActive = stateRepository.isActive.value
+
+        when {
+            !isActive && pastSelfMessage != null -> {
+                viewModelScope.launch {
+                    stateRepository.setActive(true)
+                }
+                _state.value = _state.value.copy(statusMessage = "Blocking enabled")
+            }
+            !isActive -> {
+                onRequireCardSetup()
+                _state.value = _state.value.copy(isWriteTagDialogOpen = true)
+            }
+            pastSelfMessage != null -> {
+                onOpenUnlockDialog(pastSelfMessage)
+                _state.value = _state.value.copy(isNfcDialogOpen = true)
+            }
+            else -> {
+                _state.value = _state.value.copy(
+                    errorMessage = "Unrecognized card. Tap your registered card to unblock."
+                )
+            }
+        }
     }
 
     public fun toggleBlockActive(){
         viewModelScope.launch {
-            stateRepository.setActive(!_state.value.isBlockActive)
+            stateRepository.setActive(!stateRepository.isActive.value)
         }
     }
 
-    // ---------------------------------------------------------------- NfcDialog
+    public fun disableBlocking() {
+        viewModelScope.launch {
+            stateRepository.setActive(false)
+        }
+    }
 
+    // ---------------------------------------------------------------- Dialogs
 
-    /**
-     * Checks the entered password against the one stored on the card. On a match the
-     * dialog closes and blocking gets toggled, otherwise the reason is shown in the dialog.
-     */
     public fun dismissNfcDialog(){
         _state.value = _state.value.copy(
             isNfcDialogOpen = false
+        )
+    }
+
+    public fun openWriteTagDialog() {
+        _state.value = _state.value.copy(
+            isWriteTagDialogOpen = true
+        )
+    }
+
+    public fun dismissWriteTagDialog() {
+        _state.value = _state.value.copy(
+            isWriteTagDialogOpen = false
         )
     }
 
@@ -85,7 +134,6 @@ class HomeViewModel @Inject constructor(
             isNotificationDialogDismissed = true
         )
     }
-
 
     public fun hydrateUser(){
         viewModelScope.launch(Dispatchers.IO) {
@@ -104,6 +152,10 @@ class HomeViewModel @Inject constructor(
 
     public fun clearError() {
         _state.value = _state.value.copy(errorMessage = null)
+    }
+
+    public fun clearStatus() {
+        _state.value = _state.value.copy(statusMessage = null)
     }
 
     public fun setMessage(message : String) {

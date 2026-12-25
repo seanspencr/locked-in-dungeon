@@ -4,4 +4,10 @@
     <string name="blocking_notification_channel_id">LockedInDungeonBlockingNotification</string>
     <string name="snooze_notification_channel_id">SnoozeNotificationChannel</string>
     <string name="accessibility_down_notification_channel_id">LockedInDungeonAccessibilityDown</string>
+    <string name="admin_receiver_status">Device admin %s</string>
+    <string name="admin_receiver_status_enabled">Enabled, you can\'t uninstall this app anymore</string>
+    <string name="admin_receiver_status_disable_warning">Disable requested : without this, you will be able to uninstall this app, are you sure?</string>
+    <string name="admin_receiver_status_disabled">Disabled : you can uninstall this app now</string>
+    <string name="device_admin_label">Locked In Dungeon</string>
+    <string name="device_admin_description">Turn this on to make sure you don’t accidentally uninstall the app</string>
 </resources>

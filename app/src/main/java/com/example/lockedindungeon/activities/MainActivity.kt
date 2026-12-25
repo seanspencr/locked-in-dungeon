@@ -3,6 +3,8 @@ package com.example.lockedindungeon.activities
 import android.Manifest
 import android.app.AppOpsManager
 import android.app.NotificationManager
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -17,6 +19,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -46,11 +49,14 @@ import androidx.core.content.getSystemService
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.example.lockedindungeon.R
 import com.example.lockedindungeon.components.AppTopBar
 import com.example.lockedindungeon.components.NavigationParent
 import com.example.lockedindungeon.components.NavigationRoute
 import com.example.lockedindungeon.components.ParentNavigationBar
+import com.example.lockedindungeon.components.PermissionRequestDialog
 import com.example.lockedindungeon.data.local.repositories.AppDatastoreRepository
+import com.example.lockedindungeon.receivers.AdminReceiver
 import com.example.lockedindungeon.usecase.NfcWrapperUseCase
 import com.example.lockedindungeon.services.ForegroundPackageDetectionService
 import com.example.lockedindungeon.services.ScreenDetectionAccesibilityService
@@ -72,6 +78,7 @@ class MainActivity: ComponentActivity() {
     private val writeTagViewModel: WriteTagViewModel by viewModels()
     private val nfcUnlockDialogViewmodel: NfcUnlockDialogViewmodel by viewModels()
     private lateinit var navController: NavHostController
+    private var missingPermissions by mutableStateOf<List<RequiredPermission>>(emptyList())
 
     @Inject lateinit var appDatastoreRepository: AppDatastoreRepository
 
@@ -89,23 +96,31 @@ class MainActivity: ComponentActivity() {
         Log.e(tag, "Log e is working")
         deployAssetToInternalStorage(this, "block-page.html")
         enableEdgeToEdge()
-        if(!isAccessibilityEnabled()){
-            redirectToSetting()
-        }
-        if(!hasUsageStatsPermission()){
-            requestUsageStatsPermission()
-        }
-        if(!isOverlayAllowed()){
-            requestDrawOverlay()
-        }
+        refreshMissingPermissions()
 
         setContent {
 
             LockedInDungeonTheme {
                 navController = rememberNavController()
 
+                var skippedPermissions by remember { mutableStateOf(setOf<RequiredPermission>()) }
+                val pendingPermissions = missingPermissions.filterNot { it in skippedPermissions }
+                val currentPermission = pendingPermissions.firstOrNull()
+
                 var notificationDialogClosed by remember { mutableStateOf(false) }
-                if(!isNotificationAllowed() && !notificationDialogClosed){
+
+                if (currentPermission != null) {
+                    val remaining = pendingPermissions.size
+                    PermissionRequestDialog(
+                        title = currentPermission.title,
+                        reason = currentPermission.reason,
+                        actionLabel = currentPermission.actionLabel,
+                        screenshotRes = currentPermission.screenshotRes,
+                        stepLabel = "$remaining setup ${if (remaining == 1) "step" else "steps"} remaining",
+                        onOpenSettings = { openPermissionSetting(currentPermission) },
+                        onDismiss = { skippedPermissions = skippedPermissions + currentPermission }
+                    )
+                } else if (!isNotificationAllowed() && !notificationDialogClosed) {
                     AskNotificationPermissionDialog({notificationDialogClosed = true}, {notificationDialogClosed = true})
                 }
 
@@ -131,9 +146,28 @@ class MainActivity: ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        refreshMissingPermissions()
         nfcWrapperUseCase.enable()
         if (hasUsageStatsPermission() && !ForegroundPackageDetectionService.isRunning.value) {
             startForegroundService(Intent(applicationContext, ForegroundPackageDetectionService::class.java))
+        }
+    }
+
+    private fun refreshMissingPermissions() {
+        missingPermissions = buildList {
+            if (!isAccessibilityEnabled()) add(RequiredPermission.ACCESSIBILITY)
+            if (!hasUsageStatsPermission()) add(RequiredPermission.USAGE_STATS)
+            if (!isOverlayAllowed()) add(RequiredPermission.OVERLAY)
+            if (!isDeviceAdminEnabled()) add(RequiredPermission.DEVICE_ADMIN)
+        }
+    }
+
+    private fun openPermissionSetting(permission: RequiredPermission) {
+        when (permission) {
+            RequiredPermission.ACCESSIBILITY -> redirectToSetting()
+            RequiredPermission.USAGE_STATS -> requestUsageStatsPermission()
+            RequiredPermission.OVERLAY -> requestDrawOverlay()
+            RequiredPermission.DEVICE_ADMIN -> requestDeviceAdmin()
         }
     }
 
@@ -165,9 +199,15 @@ class MainActivity: ComponentActivity() {
         val isOnSettings = navController.currentDestination
             ?.hasRoute(NavigationRoute.SettingsScreenRoute::class) == true
         if (!isOnSettings) {
-//            klo bukan di settings tapi ada intent masuk, brarti dia di homescreen dan lagi mau toggle blocking
-            nfcUnlockDialogViewmodel.onNdefIntent(intent)
-            homeViewModel.onNdefIntent(intent)
+            homeViewModel.onNdefIntent(
+                intent = intent,
+                onOpenUnlockDialog = { pastSelfMessage ->
+                    nfcUnlockDialogViewmodel.openWithMessage(pastSelfMessage)
+                },
+                onRequireCardSetup = {
+                    writeTagViewModel.reset(enableBlockingOnSuccess = true)
+                }
+            )
         }
     }
 
@@ -252,6 +292,26 @@ class MainActivity: ComponentActivity() {
         }
     }
 
+    fun isDeviceAdminEnabled(): Boolean {
+        val dpm = getSystemService<DevicePolicyManager>() ?: return false
+        val adminComponent = ComponentName(this, AdminReceiver::class.java)
+        return dpm.isAdminActive(adminComponent)
+    }
+
+    fun requestDeviceAdmin() {
+        if (!isDeviceAdminEnabled()) {
+            val adminComponent = ComponentName(this, AdminReceiver::class.java)
+            val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+                putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
+                putExtra(
+                    DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                    getString(R.string.device_admin_description)
+                )
+            }
+            startActivity(intent)
+        }
+    }
+
 
 
 
@@ -274,6 +334,38 @@ class MainActivity: ComponentActivity() {
             }
         }
     }
+}
+
+private enum class RequiredPermission(
+    val title: String,
+    val reason: String,
+    val actionLabel: String,
+    @DrawableRes val screenshotRes: Int? = null
+) {
+    ACCESSIBILITY(
+        title = "Enable Accessibility Service",
+        reason = "Needed to detect when you open a blocked app or visit a blocked website so Locked In Dungeon can step in immediately.",
+        actionLabel = "Open Accessibility Settings",
+        screenshotRes = null
+    ),
+    USAGE_STATS(
+        title = "Allow Usage Access",
+        reason = "Needed to track your daily app usage, enforce app timers, and detect blocked apps reliably in the background.",
+        actionLabel = "Open Usage Access Settings",
+        screenshotRes = null
+    ),
+    OVERLAY(
+        title = "Display Over Other Apps",
+        reason = "Needed to show the fullscreen block screen on top of blocked apps when your limit is reached.",
+        actionLabel = "Open Overlay Settings",
+        screenshotRes = null
+    ),
+    DEVICE_ADMIN(
+        title = "Activate Device Admin",
+        reason = "Prevents you from impulsively uninstalling Locked In Dungeon while blocking is active.",
+        actionLabel = "Activate Device Admin",
+        screenshotRes = null
+    )
 }
 
 @Composable

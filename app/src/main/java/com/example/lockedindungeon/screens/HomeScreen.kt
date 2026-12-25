@@ -20,7 +20,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.runtime.LaunchedEffect
  import androidx.compose.runtime.mutableStateOf
  import androidx.compose.runtime.setValue
- import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
  import androidx.compose.ui.text.style.TextAlign
  import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,7 +28,7 @@ import androidx.compose.ui.Alignment
  import com.example.lockedindungeon.components.MessageToast
  import com.example.lockedindungeon.components.NfcUnlockDialog
 import com.example.lockedindungeon.components.NotificationRequestDialog
-import com.example.lockedindungeon.components.WriteTagPasswordDialog
+import com.example.lockedindungeon.components.WriteTagMessageDialog
  import com.example.lockedindungeon.utils.auth.IdentityManager
  import com.example.lockedindungeon.viewmodels.HomeViewModel
  import com.example.lockedindungeon.viewmodels.NfcUnlockDialogViewmodel
@@ -59,9 +58,9 @@ fun HomeScreen(
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isLoggedIn by IdentityManager.isLoggedIn.collectAsStateWithLifecycle()
-    var isWriteTagDialogOpen by rememberSaveable { mutableStateOf(false) }
 
     MessageToast(message = state.errorMessage, onShown = viewModel::clearError)
+    MessageToast(message = state.statusMessage, onShown = viewModel::clearStatus)
     LaunchedEffect(isAnimationLoaded) {
         if (isAnimationLoaded) {
              val loaded = controller.stateMachineLoad("StateMachine1")
@@ -120,7 +119,7 @@ fun HomeScreen(
 
         Button(onClick = {
             writeTagViewModel.reset()
-            isWriteTagDialogOpen = true
+            viewModel.openWriteTagDialog()
         }) {
             Text(text = "Reset / Register new card")
         }
@@ -150,15 +149,15 @@ fun HomeScreen(
                 onDisableSuccess = {
                     viewModel.dismissNfcDialog()
                     nfcUnlockDialogViewmodel.reset()
-                    viewModel.toggleBlockActive()
+                    viewModel.disableBlocking()
                 }
             )
         }
 
-        if(isWriteTagDialogOpen) {
-            WriteTagPasswordDialog(
+        if(state.isWriteTagDialogOpen) {
+            WriteTagMessageDialog(
                 viewModel = writeTagViewModel,
-                onDismiss = { isWriteTagDialogOpen = false }
+                onDismiss = { viewModel.dismissWriteTagDialog() }
             )
         }
 

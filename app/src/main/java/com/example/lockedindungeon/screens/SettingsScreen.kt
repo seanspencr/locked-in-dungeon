@@ -52,7 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.lockedindungeon.components.MessageToast
 import com.example.lockedindungeon.components.TitleBar
-import com.example.lockedindungeon.components.WriteTagPasswordDialog
+import com.example.lockedindungeon.components.WriteTagMessageDialog
 import com.example.lockedindungeon.utils.auth.IdentityManager
 import com.example.lockedindungeon.viewmodels.SettingsViewmodel
 import com.example.lockedindungeon.viewmodels.WriteTagViewModel
@@ -149,7 +149,7 @@ fun SettingsScreen(
         }
 
         if (isWriteTagDialogOpen) {
-            WriteTagPasswordDialog(
+            WriteTagMessageDialog(
                 viewModel = writeTagViewModel,
                 onDismiss = { isWriteTagDialogOpen = false }
             )
