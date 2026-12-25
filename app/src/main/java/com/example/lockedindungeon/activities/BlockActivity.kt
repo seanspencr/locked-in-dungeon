@@ -3,8 +3,12 @@ package com.example.lockedindungeon.activities
 import android.app.Activity
 import android.net.Uri
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.webkit.WebView
 import androidx.core.content.FileProvider.getUriForFile
+import androidx.core.content.getSystemService
 import java.io.File
 import java.io.IOException
 
@@ -13,8 +17,11 @@ class BlockActivity : Activity() {
     companion object {
         val tag : String = "BlockActivity"
     }
+
+    private lateinit var vibrator : Vibrator;
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
 
         val webView = WebView(this).apply {
             settings.allowFileAccess = true
@@ -37,8 +44,22 @@ class BlockActivity : Activity() {
         return contentUri
     }
 
+    override fun onStart() {
+        super.onStart()
+
+        val vibratorManager : VibratorManager? = this.getSystemService<VibratorManager>()
+        this.vibrator = vibratorManager?.defaultVibrator!!;
+        vibrator.vibrate(
+            VibrationEffect.createWaveform(
+                longArrayOf(0, 500, 500), 1
+            )
+        )
+
+    }
+
     override fun onStop() {
         finish()
+        vibrator.cancel()
         super.onStop()
     }
 }

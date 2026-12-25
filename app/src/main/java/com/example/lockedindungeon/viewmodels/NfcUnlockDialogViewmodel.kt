@@ -159,7 +159,7 @@ class NfcUnlockDialogViewmodel @Inject constructor(
         cooldownJob = viewModelScope.launch {
             for (remaining in DISABLE_COOLDOWN_SECONDS downTo 1) {
                 _state.value = _state.value.copy(cooldownSeconds = remaining)
-                delay(300.milliseconds)
+                delay(1000.milliseconds)
             }
 
             _state.value = _state.value.copy(cooldownSeconds = 0)

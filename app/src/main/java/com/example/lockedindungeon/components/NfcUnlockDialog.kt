@@ -1,5 +1,8 @@
 package com.example.lockedindungeon.components
 
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,10 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.lockedindungeon.viewmodels.NfcUnlockDialogStateEnum
@@ -49,6 +54,21 @@ fun NfcUnlockDialog(
     val snoozeIntervalOptions = listOf(1, 5, 10)
     var snoozeIntervalMinutes by remember { mutableStateOf(5) }
     var isSnoozeMenuOpen by remember { mutableStateOf(false) }
+
+    var context = LocalContext.current
+    var vibrator : Vibrator? = context.getSystemService<VibratorManager>()?.defaultVibrator
+
+    var startVibrate = {
+        vibrator?.vibrate(
+            VibrationEffect.createWaveform(
+                longArrayOf(0, 1000, 1000), 1
+            )
+        )
+    }
+
+    var stopVibrate = {
+        vibrator?.cancel()
+    }
     Dialog(
         onDismissRequest = onDismiss,
         DialogProperties(usePlatformDefaultWidth = false)
@@ -156,6 +176,9 @@ fun NfcUnlockDialog(
                         Spacer(Modifier.height(24.dp))
 
                         if (state.cooldownSeconds > 0) {
+
+
+
                             Text(
                                 "Slow down, will continue after timer runs out",
                                 style = MaterialTheme.typography.titleMedium,
@@ -180,11 +203,18 @@ fun NfcUnlockDialog(
                                 textAlign = TextAlign.Center
                             )
                         } else {
+
                             Button({
                                 viewModel.submitDisableAttemptWord(
                                     inputAttempt = inputDisableAttemptWord,
-                                    onSuccess = { viewModel.continueState(onDismiss) }
+                                    onSuccess = {
+                                        stopVibrate()
+                                        viewModel.continueState(onDismiss)
+                                    }
+
                                 )
+
+                                startVibrate()
                             }) {
                                 Text("Declare")
                             }

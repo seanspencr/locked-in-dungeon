@@ -57,8 +57,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -214,13 +217,18 @@ fun TimerInput(
     onSubmit: () -> Unit,
     onDelete: ()->Unit
 ) {
+
+    val hapticFeedback = LocalHapticFeedback.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Duration")
 
         Text("${state.hour} hours")
         Slider(
             value = state.hour.toFloat(),
-            onValueChange = { onHourChange(it.toInt()) },
+            onValueChange = {
+                onHourChange(it.toInt())
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            },
             valueRange = 0f..23f,
             steps = 23
         )
@@ -228,7 +236,10 @@ fun TimerInput(
         Text("${state.minute} minutes")
         Slider(
             value = state.minute.toFloat(),
-            onValueChange = { onMinuteChange(it.toInt()) },
+            onValueChange = {
+                onMinuteChange(it.toInt())
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            },
             valueRange = 0f..59f,
             steps = 59
         )

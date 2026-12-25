@@ -47,6 +47,7 @@ import kotlinx.serialization.Serializable
 import com.example.lockedindungeon.screens.FriendScreen
 import com.example.lockedindungeon.viewmodels.FriendViewModel
 import androidx.compose.material.icons.filled.People
+import com.example.lockedindungeon.screens.DummyScreenForTesting
 
 @Composable
 fun NavigationParent(
@@ -153,6 +154,14 @@ fun NavigationParent(
             )
         }
 
+        composable<NavigationRoute.TestingScreenRoute> {
+            DummyScreenForTesting(
+
+            )
+        }
+
+
+
     }
 }
 
@@ -202,7 +211,8 @@ enum class NavigationBarRouteObject(
     FriendScreenRouteObject(Icons.Default.People, "Friends", NavigationRoute.FriendScreenRoute),
     BlockingListScreenRouteObject(Icons.Default.Menu, "Blocked", NavigationRoute.BlockingListScreenRoute),
     UsageScreenRouteObject(Icons.Default.BarChart, "Usage", NavigationRoute.UsageScreenRoute),
-    SettingsScreenRouteObject(Icons.Default.Settings, "Settings", NavigationRoute.SettingsScreenRoute)
+    SettingsScreenRouteObject(Icons.Default.Settings, "Settings", NavigationRoute.SettingsScreenRoute),
+    TestingScreenRouteObject(Icons.Default.Settings, description = "Dummy Test", NavigationRoute.TestingScreenRoute)
 }
 
 @Serializable
@@ -226,4 +236,7 @@ sealed interface NavigationRoute {
     data class BlockingConfigurationRoute(val packageName : String, val targetType : TargetType) : NavigationRoute
     @Serializable
     object SettingsScreenRoute : NavigationRoute
+
+    @Serializable
+    object TestingScreenRoute : NavigationRoute
 }
