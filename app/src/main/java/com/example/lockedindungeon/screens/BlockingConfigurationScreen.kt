@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -274,8 +275,12 @@ fun TimerInput(
 
             Button(
                 onClick = onSubmit,
-                Modifier.weight(2f),
-                enabled = !state.isSaving
+                modifier = Modifier.weight(2f),
+                enabled = !state.isSaving,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             ) {
                 Icon(
                     Icons.Default.ArrowForward,
@@ -341,8 +346,12 @@ fun BlacklistInput(
 
             Button(
                 onClick = onSubmit,
-                Modifier.weight(2f),
-                enabled = !state.isSaving
+                modifier = Modifier.weight(2f),
+                enabled = !state.isSaving,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             ) {
                 Icon(
                     Icons.Default.ArrowForward,
@@ -408,8 +417,12 @@ fun WhitelistInput(
 
             Button(
                 onClick = onSubmit,
-                Modifier.weight(2f),
-                enabled = !state.isSaving
+                modifier = Modifier.weight(2f),
+                enabled = !state.isSaving,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             ) {
                 Icon(
                     Icons.Default.ArrowForward,

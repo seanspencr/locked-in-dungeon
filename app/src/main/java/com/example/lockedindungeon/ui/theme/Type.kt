@@ -6,26 +6,24 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
-import androidx.compose.ui.unit.sp
-
 import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.text.googlefonts.Font
 
 //val provider = GoogleFont.Provider(
 //    providerAuthority = "com.google.android.gms.fonts",
-//    providerPackage = "com.google.android.gms"
+//    providerPackage = "com.google.android.gms",
+//    certificates = R.array.com_google_android_gms_fonts_certs
 //)
 
 val bodyFontFamily = FontFamily(
     Font(
-        googleFont = GoogleFont("Inter")
+        googleFont = GoogleFont("Inter"),
     )
 )
 
 val displayFontFamily = FontFamily(
     Font(
-        googleFont = GoogleFont("JetBrains Mono")
+        googleFont = GoogleFont("Jetbrains Mono"),
     )
 )
 
@@ -49,3 +47,4 @@ val Typography = Typography(
     labelMedium = baseline.labelMedium.copy(fontFamily = bodyFontFamily),
     labelSmall = baseline.labelSmall.copy(fontFamily = bodyFontFamily),
 )
+

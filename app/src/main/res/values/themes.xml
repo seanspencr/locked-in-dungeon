@@ -2,4 +2,15 @@
 <resources>
 
     <style name="Theme.LockedInDungeon" parent="android:Theme.Material.Light.NoActionBar" />
+
+
+<!--    theme appcompat starting adalah theme placeholder utk splashscreen -->
+    <style name="Theme.AppCompat.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/purple_secondary</item>
+        <item name="postSplashScreenTheme">@style/Theme.LockedInDungeon</item>
+
+<!--        animated logo ini dari xml kita gerakin -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/animated_logo</item>
+        <item name="windowSplashScreenAnimationDuration">700</item>
+    </style>
 </resources>

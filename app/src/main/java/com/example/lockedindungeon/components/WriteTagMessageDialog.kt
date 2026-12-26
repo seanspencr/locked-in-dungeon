@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -96,6 +97,10 @@ fun WriteTagMessageDialog(
 
                         Button(
                             onClick = { viewModel.onMessageSubmit() },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Continue")
@@ -127,6 +132,10 @@ fun WriteTagMessageDialog(
                             if (state.isWriteSuccess) {
                                 Button(
                                     onClick = dismissAndReset,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                    ),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text("Done")

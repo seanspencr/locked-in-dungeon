@@ -86,7 +86,11 @@ fun BlockingListScreen(
             }
         }
 
-        FloatingActionButton(onClick = {isDialogOpen = true}) {
+        FloatingActionButton(
+            onClick = { isDialogOpen = true },
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ) {
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = "Add new"

@@ -271,6 +271,10 @@ fun NfcUnlockDialog(
                             onClick = {
                                 viewModel.submitDisableAttemptWord(inputAttempt = inputDisableAttemptWord)
                             },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Declare")

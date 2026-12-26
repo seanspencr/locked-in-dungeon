@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -92,8 +93,12 @@ fun InputBlockingUrlDialog(
 
 
                     Button(
-                        onClick = {onSubmitClicked(inputText, TargetType.URL)},
-                        Modifier.weight(5f),
+                        onClick = { onSubmitClicked(inputText, TargetType.URL) },
+                        modifier = Modifier.weight(5f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
                     ) {
                         Icon(
                             Icons.Default.ArrowForward,

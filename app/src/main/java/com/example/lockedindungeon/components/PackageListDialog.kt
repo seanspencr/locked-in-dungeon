@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -98,7 +99,13 @@ fun PackageListDialog(
                                     placeholder = { Text("Enter URL") }
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Button(onClick = { onAppSelected(state.urlInput) }) {
+                                Button(
+                                    onClick = { onAppSelected(state.urlInput) },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                ) {
                                     Text("Submit")
                                 }
                             }
@@ -135,7 +142,13 @@ fun PackageListDialog(
                                         text = app.displayName,
                                         modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
                                     )
-                                    Button(onClick = { onAppSelected(app.packageName) }) {
+                                    Button(
+                                        onClick = { onAppSelected(app.packageName) },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                    ) {
                                         Text(when(app.isBlocked){
                                             true -> "Manage"
                                             false -> "Block"

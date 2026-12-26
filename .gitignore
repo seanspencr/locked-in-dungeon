@@ -17,3 +17,4 @@ gradlew.bat
 local.properties
 **/.idea/**
 **/google-services.json
+**/art/**

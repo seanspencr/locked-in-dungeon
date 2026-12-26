@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:ordering="together">
+
+<!--    ini kayak xml buat config keyframenya -->
+    <objectAnimator
+        android:duration="600"
+        android:interpolator="@android:anim/decelerate_interpolator"
+        android:propertyName="scaleX"
+        android:startOffset="100"
+        android:valueFrom="0.85"
+        android:valueTo="1.0"
+        android:valueType="floatType" />
+
+    <objectAnimator
+        android:duration="600"
+        android:interpolator="@android:anim/decelerate_interpolator"
+        android:propertyName="scaleY"
+        android:startOffset="100"
+        android:valueFrom="0.85"
+        android:valueTo="1.0"
+        android:valueType="floatType" />
+
+</set>

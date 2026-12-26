@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -69,11 +70,14 @@ import java.io.File
 import java.io.FileOutputStream
 import javax.inject.Inject
 import androidx.core.net.toUri
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.example.lockedindungeon.viewmodels.MainViewmodel
 
 @AndroidEntryPoint
 class MainActivity: ComponentActivity() {
 
 
+    private val mainViewmodel : MainViewmodel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
     private val writeTagViewModel: WriteTagViewModel by viewModels()
     private val nfcUnlockDialogViewmodel: NfcUnlockDialogViewmodel by viewModels()
@@ -89,7 +93,16 @@ class MainActivity: ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+//        pasang splash screen sebelum super.onCreate
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        splashScreen.setKeepOnScreenCondition {
+//            selama belom ready, dia akan show splashh screen
+            !mainViewmodel.isReady.value
+        }
+
+
 
         Log.d(tag, "Log d is working")
         Log.i(tag, "Log i is working")
@@ -425,9 +438,15 @@ fun AskNotificationPermissionDialog(
 
                 Spacer(Modifier.height(24.dp))
 
-                Button(onClick = {
-                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }) {
+                Button(
+                    onClick = {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                ) {
                     Text("Enable Notifications")
                 }
             }

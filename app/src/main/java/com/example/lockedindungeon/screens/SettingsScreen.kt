@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -132,6 +133,10 @@ fun SettingsScreen(
                         writeTagViewModel.reset()
                         isWriteTagDialogOpen = true
                     },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Reset / Register new card")
@@ -141,6 +146,10 @@ fun SettingsScreen(
                     onClick = {
                         if (isLoggedIn) viewmodel.signOut() else onNavigateToLogin()
                     },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(if (isLoggedIn) "Sign out" else "Sign in")
@@ -243,7 +252,13 @@ fun EditStringSettingDialog(initialValue: String, name: String, onDismiss: () ->
 
                     Spacer(Modifier.width(10.dp))
 
-                    Button(onClick = { onSave(fieldState) }) {
+                    Button(
+                        onClick = { onSave(fieldState) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = "Save"

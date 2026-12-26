@@ -171,6 +171,8 @@ fun FriendScreen(
 
         FloatingActionButton(
             onClick = { viewModel.openSearchDialog() },
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(24.dp)
@@ -332,7 +334,13 @@ fun BragDialog(
 
                     Spacer(modifier = Modifier.width(10.dp))
 
-                    Button(onClick = { onSend(message) }) {
+                    Button(
+                        onClick = { onSend(message) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    ) {
                         Text("Send")
                     }
                 }
@@ -486,7 +494,13 @@ fun UserCard(
                     Text("Unfollow")
                 }
             } else {
-                Button(onClick = onFollow) {
+                Button(
+                    onClick = onFollow,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                ) {
                     Text("Follow")
                 }
             }

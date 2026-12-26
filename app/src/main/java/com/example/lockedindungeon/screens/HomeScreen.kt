@@ -1,12 +1,17 @@
 package com.example.lockedindungeon.screens
 
  import android.util.Log
+ import androidx.compose.foundation.clickable
  import androidx.compose.foundation.layout.Arrangement
  import androidx.compose.foundation.layout.Box
  import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.fillMaxHeight
  import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
  import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
  import androidx.compose.material3.Button
+ import androidx.compose.material3.ButtonDefaults
  import androidx.compose.material3.MaterialTheme
  import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,7 +40,9 @@ import com.example.lockedindungeon.components.WriteTagMessageDialog
  import com.example.lockedindungeon.viewmodels.WriteTagViewModel
  import com.google.firebase.Firebase
  import com.google.firebase.crashlytics.crashlytics
+ import com.lottiefiles.dotlottie.core.compose.ui.DotLottieAnimation
  import com.lottiefiles.dotlottie.core.util.DotLottieEventListener
+ import com.lottiefiles.dotlottie.core.util.DotLottieSource
 
 @Composable
 fun HomeScreen(
@@ -77,7 +84,7 @@ fun HomeScreen(
 
     LaunchedEffect(isStateMachineStarted, state.isBlockActive) {
         if (isStateMachineStarted) {
-            controller.stateMachineSetBooleanInput("is_active", viewModel.state.value.isBlockActive)
+            controller.stateMachineSetBooleanInput("isActive", viewModel.state.value.isBlockActive)
             Log.d("HomeScreen", "Statemachine toggled")
         }
     }
@@ -101,14 +108,16 @@ fun HomeScreen(
             Alignment.Center
         ){
 
-//            DotLottieAnimation(
-//                source = DotLottieSource.Asset("switch-toggle.lottie"),
-//                controller = controller,
-//                eventListeners = listOf(lottieOnLoadListener),
-//                modifier = Modifier
-//                    .size(100.dp)
-//                    .clickable(onClick = { viewModel.toggleBlockActive() })
-//            )
+            DotLottieAnimation(
+                source = DotLottieSource.Asset("magic-circle-transparent.lottie"),
+                controller = controller,
+                eventListeners = listOf(lottieOnLoadListener),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(onClick = { viewModel.toggleBlockActive() })
+            )
+
+
             Text(text = when(state.isBlockActive){
                 true -> "Tap card to disable"
                 false -> "Tap card to enable"
@@ -117,10 +126,16 @@ fun HomeScreen(
         }
 
 
-        Button(onClick = {
-            writeTagViewModel.reset()
-            viewModel.openWriteTagDialog()
-        }) {
+        Button(
+            onClick = {
+                writeTagViewModel.reset()
+                viewModel.openWriteTagDialog()
+            },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        ) {
             Text(text = "Reset / Register new card")
         }
 
