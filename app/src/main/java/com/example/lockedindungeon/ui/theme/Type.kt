@@ -23,7 +23,7 @@ val bodyFontFamily = FontFamily(
 
 val displayFontFamily = FontFamily(
     Font(
-        googleFont = GoogleFont("Jetbrains Mono"),
+        googleFont = GoogleFont("JetBrains Mono"),
     )
 )
 

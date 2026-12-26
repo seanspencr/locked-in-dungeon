@@ -66,8 +66,6 @@ import com.example.lockedindungeon.viewmodels.HomeViewModel
 import com.example.lockedindungeon.viewmodels.NfcUnlockDialogViewmodel
 import com.example.lockedindungeon.viewmodels.WriteTagViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import java.io.File
-import java.io.FileOutputStream
 import javax.inject.Inject
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -107,7 +105,6 @@ class MainActivity: ComponentActivity() {
         Log.d(tag, "Log d is working")
         Log.i(tag, "Log i is working")
         Log.e(tag, "Log e is working")
-        deployAssetToInternalStorage(this, "block-page.html")
         enableEdgeToEdge()
         refreshMissingPermissions()
 
@@ -322,29 +319,6 @@ class MainActivity: ComponentActivity() {
                 )
             }
             startActivity(intent)
-        }
-    }
-
-
-
-
-    fun deployAssetToInternalStorage(context: Context, assetFileName: String) {
-        // 1. Create the target subdirectory inside internal storage (Context.getFilesDir())
-        val internalImagesDir = File(context.filesDir, "block")
-        if (!internalImagesDir.exists()) {
-            internalImagesDir.mkdirs()
-        }
-
-        val targetFile = File(internalImagesDir, assetFileName)
-
-        // Only copy if the file doesn't exist yet (or if you updated the asset)
-        if (!targetFile.exists()) {
-            context.assets.open(assetFileName).use { inputStream ->
-                FileOutputStream(targetFile).use { outputStream ->
-                    Log.d(tag, "Copying internal asset to file provider")
-                    inputStream.copyTo(outputStream)
-                }
-            }
         }
     }
 }

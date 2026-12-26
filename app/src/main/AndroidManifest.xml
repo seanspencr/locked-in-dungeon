@@ -55,16 +55,8 @@
 
         <activity
             android:name=".activities.BlockActivity"
-            android:exported="true"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:host="*" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:theme="@style/Theme.LockedInDungeon" />
 
         <receiver android:name=".receivers.AdminReceiver"
             android:exported="true"
@@ -121,17 +113,6 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
-
-        <provider
-            android:name="com.example.lockedindungeon.providers.BlockScreenFileProvider"
-            android:exported="false"
-            android:authorities="com.example.lockedindungeon"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_provider_paths"/>
-        </provider>
-
 
         <!-- Keep androidx.startup (emoji2 / profileinstaller / ProcessLifecycle) but drop the default
              WorkManager initializer, so LockedInDungeon#workManagerConfiguration (HiltWorkerFactory)
